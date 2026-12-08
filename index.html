@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UNKO SURVIVORS</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#090d18;color:#f5f7ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#wrap{height:100svh;display:grid;place-items:center;padding:12px;background:radial-gradient(ellipse at 50% 35%,#202849 0,#0b1020 58%,#070a12 100%)}
+#game{position:relative;width:min(100%,960px);aspect-ratio:16/9;border:1px solid #58658d;border-radius:16px;overflow:hidden;box-shadow:0 20px 80px #0009;background:#10182a}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;inset:12px 14px auto;display:flex;gap:10px;align-items:center;pointer-events:none;flex-wrap:wrap;text-shadow:0 2px 5px #000}
+.pill{background:#0b1120d9;border:1px solid #59658b;border-radius:999px;padding:6px 12px;font-size:clamp(10px,1.5vw,14px);font-weight:700}
+#xpbar{position:absolute;bottom:0;left:0;height:5px;background:#67e8f9;width:0;box-shadow:0 0 12px #67e8f9}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#070b16d9;padding:18px}
+.panel{width:min(92%,540px);text-align:center;background:linear-gradient(145deg,#1c2745,#11182b);border:1px solid #6576a8;border-radius:20px;padding:clamp(18px,4vw,34px);box-shadow:0 15px 60px #0009}
+h1{font-size:clamp(28px,5vw,52px);letter-spacing:2px;margin:0 0 8px;color:#a5f3fc}p{color:#c4cce3;line-height:1.65}
+button{border:0;border-radius:12px;background:linear-gradient(135deg,#67e8f9,#818cf8);color:#07111f;font-weight:900;font-size:16px;padding:12px 22px;cursor:pointer;margin:6px}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.choice{background:#263455;color:#fff;border:1px solid #7587b9;padding:14px 10px;min-height:112px}.choice b{display:block;color:#a5f3fc;margin-bottom:8px}.choice small{font-weight:500;color:#d2d9ee;line-height:1.4}
+#mobile{display:none;position:absolute;inset:auto 12px 18px;justify-content:space-between;pointer-events:none}
+.pad{width:116px;height:116px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:3px;pointer-events:auto}
+.pad button,.dash{padding:0;margin:0;background:#b9c8ef55;border:1px solid #dbeafe88;color:white;touch-action:none}
+.dash{width:72px;height:72px;border-radius:50%;align-self:end;pointer-events:auto}
+@media(max-width:650px){#mobile{display:flex}.choices{grid-template-columns:1fr}.choice{min-height:65px}.choice small{display:inline} .panel{max-height:92%;overflow:auto}}
+</style>
+</head>
+<body><div id="wrap"><div id="game">
+<canvas id="c" width="960" height="540"></canvas>
+<div class="hud"><span class="pill">⏱ <span id="time">00:00</span></span><span class="pill">❤ <span id="hp">5</span></span><span class="pill">✦ Lv.<span id="level">1</span></span><span class="pill">☠ <span id="kills">0</span></span><span class="pill">⚔ <span id="weapon">オーブ</span></span></div><div id="xpbar"></div>
+<div class="overlay" id="start"><div class="panel"><h1>UNKO SURVIVORS</h1><p>押し寄せるモンスターを倒して、最強の生存者を目指せ！<br>移動するだけで武器が自動発射されるぞ。</p><p>⌨️ WASD / 矢印キーで移動　・　Spaceでダッシュ<br>スマホは画面下のボタンで操作</p><button id="startBtn">ゲームスタート</button></div></div>
+<div class="overlay" id="levelup" style="display:none"><div class="panel"><h1>LEVEL UP!</h1><p>強化をひとつ選ぼう</p><div class="choices" id="choices"></div></div></div>
+<div class="overlay" id="over" style="display:none"><div class="panel"><h1>GAME OVER</h1><p id="result"></p><button id="again">もう一度プレイ</button></div></div>
+<div id="mobile"><div class="pad"><span></span><button data-dir="up">▲</button><span></span><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button><span></span><span></span><span></span></div><button class="dash" id="dash">DASH</button></div>
+</div></div>
+<script>
+(()=>{
+const c=document.getElementById('c'),ctx=c.getContext('2d'),W=960,H=540;
+const $=id=>document.getElementById(id);
+let state='start',keys={},touch={},p,foes,shots,gems,particles,time,kills,spawn,fire,level,xp,nextXp,upgrades,invuln,dashCd,orbAngle;
+const upgradeList=[
+ {name:'連射強化',desc:'攻撃間隔が短くなる',apply:()=>p.rate=Math.max(.22,p.rate*.78)},
+ {name:'パワーアップ',desc:'弾のダメージ + 1',apply:()=>p.damage+=1},
+ {name:'ハート増量',desc:'最大HP + 2、HPも回復',apply:()=>{p.maxHp+=2;p.hp=Math.min(p.maxHp,p.hp+2)}},
+ {name:'俊足',desc:'移動速度 + 15%',apply:()=>p.speed*=1.15},
+ {name:'貫通弾',desc:'弾が敵を2体まで貫通',apply:()=>p.pierce=Math.min(4,p.pierce+1)},
+ {name:'磁石',desc:'経験値を引き寄せる範囲UP',apply:()=>p.magnet+=65},
+ {name:'オーブ追加',desc:'周囲を回るオーブ + 1',apply:()=>p.orbs=Math.min(5,p.orbs+1)}
+];
+function reset(){p={x:W/2,y:H/2,r:14,hp:5,maxHp:5,speed:220,rate:.75,damage:1,pierce:0,magnet:100,orbs:1};foes=[];shots=[];gems=[];particles=[];time=0;kills=0;spawn=0;fire=0;level=1;xp=0;nextXp=6;invuln=0;dashCd=0;orbAngle=0;state='play';['start','levelup','over'].forEach(id=>$(id).style.display='none');}
+function chooseUpgrade(){state='levelup';const box=$('choices');box.innerHTML='';let pool=[...upgradeList].sort(()=>Math.random()-.5).slice(0,3);pool.forEach(u=>{let b=document.createElement('button');b.className='choice';b.innerHTML='<b>'+u.name+'</b><small>'+u.desc+'</small>';b.onclick=()=>{u.apply();state='play';$('levelup').style.display='none';};box.appendChild(b)});$('levelup').style.display='grid';}
+function nearest(){let best=null,dist=1e9;for(const e of foes){let d=Math.hypot(e.x-p.x,e.y-p.y);if(d<dist){dist=d;best=e}}return best}
+function spawnEnemy(){let a=Math.random()*Math.PI*2,rad= Math.max(W,H)*.65;let x=p.x+Math.cos(a)*rad,y=p.y+Math.sin(a)*rad;let boss=time>0&&Math.floor(time/60)>0&&Math.floor(time)%60<1;
+let big=Math.random()<Math.min(.28,.08+time/500);foes.push({x:Math.max(-40,Math.min(W+40,x)),y:Math.max(-40,Math.min(H+40,y)),r:big?20:13,hp:big?4+Math.floor(time/30):2+Math.floor(time/55),speed:big?42:65+Math.min(65,time*.45),damage:big?2:1,big,hit:0});}
+function burst(x,y,color,n=7){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=30+Math.random()*130;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.35,color})}}
+function update(dt){
+ if(state!=='play')return;time+=dt;fire-=dt;spawn-=dt;invuln-=dt;dashCd-=dt;orbAngle+=dt*2.4;
+ let dx=(keys.d||keys.ArrowRight||touch.right?1:0)-(keys.a||keys.ArrowLeft||touch.left?1:0),dy=(keys.s||keys.ArrowDown||touch.down?1:0)-(keys.w||keys.ArrowUp||touch.up?1:0),len=Math.hypot(dx,dy)||1;
+ p.x=Math.max(p.r,Math.min(W-p.r,p.x+dx/len*p.speed*dt));p.y=Math.max(p.r,Math.min(H-p.r,p.y+dy/len*p.speed*dt));
+ if((keys[' ']||touch.dash)&&dashCd<=0&&(dx||dy)){p.x=Math.max(p.r,Math.min(W-p.r,p.x+dx/len*125));p.y=Math.max(p.r,Math.min(H-p.r,p.y+dy/len*125));dashCd=2;invuln=.3;burst(p.x,p.y,'#a5f3fc',12);keys[' ']=false;touch.dash=false}
+ if(spawn<=0){spawnEnemy();spawn=Math.max(.22,.95-time*.006)}
+ if(fire<=0&&foes.length){let e=nearest(),a=Math.atan2(e.y-p.y,e.x-p.x);shots.push({x:p.x,y:p.y,vx:Math.cos(a)*440,vy:Math.sin(a)*440,life:1.8,damage:p.damage,pierce:p.pierce,hit:[]});fire=p.rate}
+ for(const e of foes){let a=Math.atan2(p.y-e.y,p.x-e.x),d=Math.hypot(p.x-e.x,p.y-e.y);e.x+=Math.cos(a)*e.speed*dt;e.y+=Math.sin(a)*e.speed*dt;e.hit=Math.max(0,e.hit-dt);if(d<e.r+p.r&&invuln<=0){p.hp-=e.damage;invuln=.8;burst(p.x,p.y,'#fb7185',10);if(p.hp<=0){endGame();return}}}
+ for(const s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;for(const e of foes){if(s.hit.includes(e)||Math.hypot(s.x-e.x,s.y-e.y)>e.r+5)continue;e.hp-=s.damage;s.hit.push(e);e.hit=.1;burst(s.x,s.y,'#fde68a',3);if(e.hp<=0){gems.push({x:e.x,y:e.y,r:6,value:e.big?3:1});kills++;burst(e.x,e.y,e.big?'#c084fc':'#fb7185',10)}if(s.hit.length>s.pierce)break}}
+ shots=shots.filter(s=>s.life>0&&s.x>-30&&s.x<W+30&&s.y>-30&&s.y<H+30);foes=foes.filter(e=>e.hp>0);
+ for(const g of gems){let d=Math.hypot(p.x-g.x,p.y-g.y);if(d<p.magnet){let a=Math.atan2(p.y-g.y,p.x-g.x),v=150+(p.magnet-d)*2;g.x+=Math.cos(a)*v*dt;g.y+=Math.sin(a)*v*dt}if(d<22){xp+=g.value;g.got=true}}
+ gems=gems.filter(g=>!g.got);if(xp>=nextXp){xp-=nextXp;level++;nextXp=Math.floor(nextXp*1.32+3);chooseUpgrade()}
+ for(const q of particles){q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt;q.vx*=.96;q.vy*=.96}particles=particles.filter(q=>q.life>0);
+ $('time').textContent=fmt(time);$('hp').textContent=p.hp+'/'+p.maxHp;$('level').textContent=level;$('kills').textContent=kills;$('weapon').textContent='オーブ ×'+p.orbs;$('xpbar').style.width=(xp/nextXp*100)+'%';
+}
+function fmt(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
+function endGame(){state='over';$('result').textContent='生存時間 '+fmt(time)+' ／ 撃破 '+kills+'体 ／ 到達 Lv.'+level;$('over').style.display='grid'}
+function draw(){
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#111a2d';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#263451';ctx.lineWidth=1;for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ for(const g of gems){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(Math.PI/4);ctx.fillStyle='#67e8f9';ctx.shadowColor='#67e8f9';ctx.shadowBlur=12;ctx.fillRect(-5,-5,10,10);ctx.restore()}
+ for(const s of shots){ctx.beginPath();ctx.fillStyle='#fde68a';ctx.shadowColor='#fbbf24';ctx.shadowBlur=12;ctx.arc(s.x,s.y,5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
+ for(const e of foes){ctx.beginPath();ctx.fillStyle=e.big?'#a855f7':'#f43f5e';ctx.shadowColor=e.big?'#c084fc':'#fb7185';ctx.shadowBlur=15;ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(e.big?'◆':'×',e.x,e.y+4);if(e.big){ctx.fillStyle='#0b1020';ctx.fillRect(e.x-18,e.y-e.r-9,36,4);ctx.fillStyle='#e9d5ff';ctx.fillRect(e.x-18,e.y-e.r-9,36*Math.max(0,e.hp/(4+Math.floor(time/30))),4)}}
+ for(let i=0;i<p.orbs;i++){let a=orbAngle+i*Math.PI*2/p.orbs,x=p.x+Math.cos(a)*48,y=p.y+Math.sin(a)*48;ctx.beginPath();ctx.fillStyle='#c4b5fd';ctx.shadowColor='#a78bfa';ctx.shadowBlur=16;ctx.arc(x,y,8,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
+ ctx.beginPath();ctx.fillStyle=invuln>0?'#fff':'#67e8f9';ctx.shadowColor='#67e8f9';ctx.shadowBlur=22;ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#e0f2fe';ctx.lineWidth=3;ctx.stroke();
+ for(const q of particles){ctx.globalAlpha=Math.max(0,q.life*2);ctx.fillStyle=q.color;ctx.fillRect(q.x,q.y,4,4)}ctx.globalAlpha=1;
+}
+let last=0;function loop(ts){let dt=Math.min(.04,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop)}
+window.addEventListener('keydown',e=>{keys[e.key]=true;if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key]=false);
+document.querySelectorAll('[data-dir]').forEach(b=>{let d=b.dataset.dir;b.addEventListener('pointerdown',e=>{e.preventDefault();touch[d]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>touch[d]=false))});
+$('dash').addEventListener('pointerdown',e=>{e.preventDefault();touch.dash=true});$('startBtn').onclick=()=>{reset()};$('again').onclick=()=>reset();
+requestAnimationFrame(loop);
+})();
+</script></body></html>
