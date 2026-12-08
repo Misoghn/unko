@@ -30,7 +30,7 @@ button:hover{filter:brightness(1.12)}button:disabled{opacity:.4;cursor:default}
 <script>
 (()=>{
 const cv=document.getElementById('cv'),g=cv.getContext('2d'),W=960,H=540,$=id=>document.getElementById(id);
-let mode='start',keys={},p,enemies,shots,loot,fx,elapsed,wave,spawnClock,shotClock,dashClock,level,xp,need,cash,kills,frame=0;
+let mode='start',keys={},p={x:480,y:270,r:19,hp:10,maxHp:10,speed:230,damage:1,rate:.62,magnet:95,orbs:1},enemies=[],shots=[],loot=[],fx=[],elapsed=0,wave=1,spawnClock=0,shotClock=0,dashClock=0,level=1,xp=0,need=5,cash=0,kills=0,frame=0;
 const upgrades=[
 {name:'タフネス',desc:'最大HP +3、HPも回復',cost:5,apply(){p.maxHp+=3;p.hp=Math.min(p.maxHp,p.hp+3)}},
 {name:'すばやさ',desc:'移動速度 +12%',cost:5,apply(){p.speed*=1.12}},
