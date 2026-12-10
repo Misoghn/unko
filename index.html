@@ -16,16 +16,25 @@ body{display:grid;place-items:center;padding:12px}
 .version{font-size:10px;color:#8fa0bd;letter-spacing:1.5px}
 #arena{position:relative;width:100%;aspect-ratio:16/10;min-height:370px;max-height:84vh;overflow:hidden;border:1px solid #60718e;border-radius:18px;background:#111b2d;box-shadow:0 24px 80px #000a}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-#hud{position:absolute;inset:10px 11px auto;display:none;justify-content:space-between;gap:8px;pointer-events:none}
-.hudrow{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
-.pill{padding:6px 9px;border-radius:8px;border:1px solid #51627e;background:#0a1425e8;font-size:clamp(10px,1.15vw,13px);font-weight:950;box-shadow:0 3px 10px #0005}
-.pill b{color:var(--cyan)}
-#bars{position:absolute;top:48px;left:12px;right:12px;display:none;grid-template-columns:1fr 1fr;gap:9px;pointer-events:none}
-.barline{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:950;color:#e5eaf4;text-shadow:0 2px 3px #000}
-.bar{height:8px;flex:1;overflow:hidden;border-radius:30px;border:1px solid #4a5c78;background:#1e2b41}
+#hud{position:absolute;inset:0;display:none;pointer-events:none;z-index:2;font-family:system-ui,sans-serif}
+#hud-left{position:absolute;top:9px;left:10px;width:150px;color:#f7f7f7;text-shadow:1px 2px 2px #111}
+.hud-meter{width:100%;margin-bottom:4px}
+.meter-caption{display:flex;justify-content:space-between;align-items:center;padding:0 2px 2px;font-size:9px;line-height:1;font-weight:1000;letter-spacing:.3px}
+.meter-caption b{font-size:10px}
+.hud-bar{height:11px;border:2px solid #151515;background:#1a1a1a;box-shadow:0 1px 2px #0009;overflow:hidden}
+.hud-bar .barfill{height:100%;width:100%;transition:width .12s}
+#hpfill{background:linear-gradient(180deg,#ff7474,#b92332);border-right:1px solid #ffd0d0}
+#xpfill{background:linear-gradient(180deg,#a9f075,#30933c);border-right:1px solid #d8ffb0}
+.hp-meter .meter-caption{color:#ffd9d9}
+.xp-meter .meter-caption{color:#c8f5ce}
+.hud-material{display:flex;align-items:center;gap:7px;margin-top:5px;font-size:17px;font-weight:1000;color:#f4f5ef;text-shadow:1px 2px 2px #111}
+.material-gem{color:#a5e47c;font-size:20px;text-shadow:0 0 5px #55b65b}
+.hud-kills{margin-top:1px;font-size:10px;color:#d2d2d2;font-weight:900}
+#hud-center{position:absolute;top:5px;left:50%;transform:translateX(-50%);min-width:130px;text-align:center;color:#f2f2f2;text-shadow:1px 2px 3px #111}
+.wave-title{font-size:13px;font-weight:1000;letter-spacing:1.2px}
+.wave-clock{font-size:25px;line-height:1.08;font-weight:1000;font-variant-numeric:tabular-nums}
+#bars{display:none!important}
 .barfill{height:100%;width:100%;transition:width .12s}
-#hpfill{background:linear-gradient(90deg,#fb587a,#ff9c9c)}
-#xpfill{background:linear-gradient(90deg,#37cfe1,#a5f3fc)}
 #tip{position:absolute;bottom:9px;left:11px;padding:5px 8px;border:1px solid #435571;border-radius:7px;background:#081222d9;color:#b5c4dd;font-size:10px;pointer-events:none}
 #toast{position:absolute;z-index:3;top:78px;left:50%;transform:translateX(-50%);padding:8px 13px;border:1px solid #7285a4;border-radius:9px;background:#0b1629ed;font-size:12px;font-weight:950;white-space:nowrap;opacity:0;transition:opacity .18s;pointer-events:none}
 .overlay{position:absolute;inset:0;z-index:5;display:none;place-items:center;padding:14px;background:#080d18e8;backdrop-filter:blur(5px)}
@@ -75,6 +84,18 @@ button:disabled{opacity:.34;cursor:not-allowed;filter:grayscale(.5);transform:no
 .inventory{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:8px 0 13px}
 .slot{padding:6px 9px;border:1px solid #536a8b;border-radius:8px;background:#101a2c;color:#e4edff;font-size:10px;font-weight:800}
 .actions{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.shop-offer{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:9px 7px 8px;border:2px solid #707c8d;border-radius:5px;background:linear-gradient(180deg,#485365,#293345);color:#fff;text-align:center;box-shadow:inset 0 1px #ffffff20}
+.shop-offer.locked{border-color:#e4c76b;background:linear-gradient(180deg,#63573d,#333247);box-shadow:0 0 0 2px #e4c76b44,inset 0 1px #fff3}
+.shop-offer.sold{opacity:.45}
+.shop-offer .icon{font-size:25px;line-height:1.1}
+.shop-offer strong{font-size:11px;color:#f1f4f9}
+.shop-offer small{font-size:9px;line-height:1.35;color:#d4dce6;min-height:34px}
+.shop-offer .offer-actions{display:flex;gap:4px;width:100%;margin-top:auto}
+.shop-offer .offer-actions button{flex:1;min-width:0;padding:6px 3px;border-radius:4px;font-size:9px;line-height:1.2}
+.shop-offer .buy-action{background:#e2d5a6;color:#252a31;border:1px solid #f5e7bd}
+.shop-offer .lock-action{background:#2c3748;color:#f4f6fa;border:1px solid #8795a8}
+.shop-offer .lock-action.active{background:#716039;color:#ffeb9f;border-color:#e5cb72}
+.shop-offer button:disabled{opacity:.35}
 .note{margin-top:9px;color:#8fa1be;font-size:10px;line-height:1.5}
 #mobile{display:none;position:absolute;inset:auto 12px 12px;justify-content:space-between;align-items:end;pointer-events:none}
 .pad{display:grid;grid-template:repeat(3,38px)/repeat(3,38px);gap:3px;pointer-events:auto}
@@ -97,7 +118,11 @@ button:disabled{opacity:.34;cursor:not-allowed;filter:grayscale(.5);transform:no
  .card .icon{grid-row:1/3}.card .price{grid-column:2}
  .chargrid .card{min-height:105px}
  .panel{padding:14px 11px}.overlay{padding:7px}
- #mobile{display:flex}#tip{display:none}#bars{top:54px}#toast{top:89px}
+ #mobile{display:flex}#tip{display:none}
+ #hud-left{top:7px;left:8px;width:132px}
+ #hud-center{top:5px;min-width:100px}
+ .wave-title{font-size:11px}.wave-clock{font-size:23px}
+ #toast{top:89px}
 }
 </style>
 </head>
@@ -107,13 +132,15 @@ button:disabled{opacity:.34;cursor:not-allowed;filter:grayscale(.5);transform:no
  <main id="arena">
   <canvas id="cv" width="1000" height="625"></canvas>
   <div id="hud">
-   <div class="hudrow"><div class="pill">WAVE <b id="wave">1</b>/20</div><div class="pill">TIME <b id="timer">40</b></div><div class="pill">LEVEL <b id="level">1</b></div></div>
-   <div class="hudrow"><div class="pill">♥ <b id="hptext">10/10</b></div><div class="pill">SCRAP <b id="scrap">0</b></div><div class="pill">K.O. <b id="kills">0</b></div></div>
+   <div id="hud-left">
+    <div class="hud-meter hp-meter"><div class="meter-caption"><span>♥ HEALTH</span><b id="hptext">12/12</b></div><div class="hud-bar"><div id="hpfill" class="barfill"></div></div></div>
+    <div class="hud-meter xp-meter"><div class="meter-caption"><span>✦ EXPERIENCE</span><b>LV <span id="level">1</span></b></div><div class="hud-bar"><div id="xpfill" class="barfill"></div></div></div>
+    <div class="hud-material"><span class="material-gem">◆</span><b id="scrap">30</b></div>
+    <div class="hud-kills">☠ <span id="kills">0</span></div>
+   </div>
+   <div id="hud-center"><div class="wave-title">WAVE <span id="wave">1</span></div><div class="wave-clock" id="timer">20</div></div>
   </div>
-  <div id="bars">
-   <div class="barline">HP <div class="bar"><div id="hpfill" class="barfill"></div></div></div>
-   <div class="barline">XP <div class="bar"><div id="xpfill" class="barfill"></div></div></div>
-  </div>
+  <div id="bars" aria-hidden="true"></div>
   <div id="tip">WASD / 矢印キーで移動　 SPACEでダッシュ　 Pで一時停止</div>
   <div id="toast"></div>
 
@@ -220,7 +247,7 @@ const upgradeDefs=[
 ];
 let state='menu',player=null,keys={},weapons=[],enemies=[],shots=[],hostileShots=[],drops=[],particles=[],texts=[],decor=[];
 let wave=1,timeLeft=20,spawnClock=0,gameTime=0,kills=0,scrap=0,level=1,xp=0,xpGoal=9,pendingLevels=0;
-let dashCooldown=0,regenTimer=0,shake=0,toastTimer=0,bossSpawned=false,bossKilled=false,stock=[],shopRerolls=0;
+let dashCooldown=0,regenTimer=0,shake=0,toastTimer=0,bossSpawned=false,bossKilled=false,bossOvertime=0,waveTransitioned=false,stock=[],shopRerolls=0;
 let camX=0,camY=0,last=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -242,13 +269,17 @@ function begin(kind){
  player=makePlayer(kind);weapons=[{id:'pistol',level:1,cd:.2,angle:0}];
  enemies=[];shots=[];hostileShots=[];drops=[];particles=[];texts=[];
  wave=1;timeLeft=waveDuration(1);spawnClock=.35;gameTime=0;kills=0;scrap=30;level=1;xp=0;xpGoal=9;pendingLevels=0;
- dashCooldown=0;regenTimer=0;shake=0;bossSpawned=false;bossKilled=false;shopRerolls=0;state='play';
+ dashCooldown=0;regenTimer=0;shake=0;bossSpawned=false;bossKilled=false;bossOvertime=0;waveTransitioned=false;stock=[];shopRerolls=0;state='play';
  $('hud').style.display='flex';$('bars').style.display='grid';hideScreens();refreshHud();say('WAVE 1 / SURVIVE!');
 }
 function refreshHud(){
- $('wave').textContent=wave;$('timer').textContent=Math.max(0,Math.ceil(timeLeft));$('level').textContent=level;
- $('hptext').textContent=Math.ceil(player.hp)+'/'+player.maxHp;$('scrap').textContent=scrap;$('kills').textContent=kills;
- $('hpfill').style.width=clamp(player.hp/player.maxHp*100,0,100)+'%';$('xpfill').style.width=clamp(xp/xpGoal*100,0,100)+'%';
+ $('wave').textContent=wave;
+ $('timer').textContent=(wave%5===0&&timeLeft<=0&&!bossKilled&&bossOvertime>0)?'+'+Math.max(0,Math.ceil(20-bossOvertime)):Math.max(0,Math.ceil(timeLeft));
+ $('level').textContent=level;
+ $('hptext').textContent=Math.ceil(player.hp)+'/'+player.maxHp;
+ $('scrap').textContent=scrap;$('kills').textContent=kills;
+ $('hpfill').style.width=clamp(player.hp/player.maxHp*100,0,100)+'%';
+ $('xpfill').style.width=clamp(xp/xpGoal*100,0,100)+'%';
 }
 function addFx(x,y,color,n){
  for(let i=0;i<n;i++){const a=rand(0,Math.PI*2),v=rand(45,205);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:rand(.2,.55),life:.55,color,r:rand(2,4)})}
@@ -375,42 +406,59 @@ function showInventory(){
  $('weaponSlots').textContent=weapons.length+'/6';
 }
 function prepareShop(){
- state='shop';scrap+=7+Math.floor(wave*.8)+Math.floor(player.harvesting/5);$('shopScrap').textContent=scrap;
+ if(state!=='play'||waveTransitioned)return;
+ waveTransitioned=true;state='shop';scrap+=7+Math.floor(wave*.8)+Math.floor(player.harvesting/5);$('shopScrap').textContent=scrap;
  showInventory();rollStock();renderStats('shopStats');openScreen('shop');refreshHud();
 }
-function rollStock(){
- const box=$('shopOptions');box.innerHTML='';stock=[];
- const weaponIds=Object.keys(weaponDefs).filter(id=>id!=='pistol');
- const candidates=[];
- for(let i=0;i<3;i++)candidates.push({type:'weapon',id:weaponIds[Math.floor(Math.random()*weaponIds.length)]});
- [...itemDefs].sort(()=>Math.random()-.5).slice(0,2).forEach(it=>candidates.push({type:'item',id:it.id}));
- stock=candidates;
- candidates.forEach(entry=>{
+function renderStockCards(){
+ const box=$('shopOptions');box.innerHTML='';
+ stock.forEach(entry=>{
   const owned=entry.type==='weapon'?weapons.find(w=>w.id===entry.id):null;
   const def=entry.type==='weapon'?weaponDefs[entry.id]:itemDefs.find(i=>i.id===entry.id);
   const price=def.cost+(owned?Math.max(0,(owned.level-1)*9):0);
-  const b=document.createElement('button');b.className='card';
-  const status=entry.type==='weapon'?(owned?'購入すると Lv.'+(owned.level+1)+' に合成':'武器スロットを1つ使用'):'購入すると効果が発動';
-  b.innerHTML='<span class="icon">'+def.icon+'</span><strong>'+def.name+(owned?' Lv.'+owned.level:'')+'</strong><small>'+def.desc+'<br>'+status+'</small><span class="price">◈ '+price+'</span>';
-  b.disabled=scrap<price||(entry.type==='weapon'&&!owned&&weapons.length>=6)||(owned&&owned.level>=4);
-  b.onclick=()=>{
-   if(scrap<price)return;
-   scrap-=price;
+  const card=document.createElement('div');card.className='shop-offer'+(entry.locked?' locked':'')+(entry.sold?' sold':'');
+  const status=entry.type==='weapon'?(owned?'所持中: 購入するとLv.'+(owned.level+1):'武器枠を1つ使用'):'購入すると効果が発動';
+  card.innerHTML='<span class="icon">'+def.icon+'</span><strong>'+def.name+(owned?' Lv.'+owned.level:'')+'</strong><small>'+def.desc+'<br>'+status+'</small><div class="offer-actions"><button class="buy-action">◈ '+price+'</button><button class="lock-action '+(entry.locked?'active':'')+'">'+(entry.locked?'🔒 LOCK':'🔓 LOCK')+'</button></div>';
+  const buy=card.querySelector('.buy-action'),lock=card.querySelector('.lock-action');
+  buy.disabled=entry.sold||scrap<price||(entry.type==='weapon'&&!owned&&weapons.length>=6)||(owned&&owned.level>=4);
+  buy.onclick=()=>{
+   if(entry.sold||scrap<price)return;
+   scrap-=price;entry.sold=true;
    if(entry.type==='weapon'){
     const w=weapons.find(z=>z.id===entry.id);
     if(w){w.level++;say(def.name+' を Lv.'+w.level+' に合成！')}
     else{weapons.push({id:entry.id,level:1,cd:.25,angle:0});say(def.name+' を装備！')}
     showInventory();
    }else{def.apply(player);say(def.name+' を購入！')}
-   $('shopScrap').textContent=scrap;refreshHud();rollStock();renderStats('shopStats');
+   $('shopScrap').textContent=scrap;refreshHud();renderStockCards();renderStats('shopStats');
   };
-  box.appendChild(b);
+  lock.disabled=entry.sold;
+  lock.onclick=()=>{if(entry.sold)return;entry.locked=!entry.locked;renderStockCards()};
+  box.appendChild(card);
  });
+}
+function rollStock(){
+ const locked=stock.filter(entry=>entry.locked&&!entry.sold).slice(0,5);
+ const next=[...locked];
+ const weaponIds=Object.keys(weaponDefs).filter(id=>id!=='pistol');
+ const used=new Set(next.map(e=>e.type+':'+e.id));
+ while(next.length<5){
+  const weaponsCount=next.filter(e=>e.type==='weapon').length;
+  const itemsCount=next.filter(e=>e.type==='item').length;
+  let type=weaponsCount<3?'weapon':'item';
+  if(itemsCount>=2)type='weapon';
+  let pool=(type==='weapon'?weaponIds:itemDefs.map(it=>it.id)).filter(id=>!used.has(type+':'+id));
+  if(!pool.length){type=type==='weapon'?'item':'weapon';pool=(type==='weapon'?weaponIds:itemDefs.map(it=>it.id)).filter(id=>!used.has(type+':'+id))}
+  if(!pool.length)break;
+  const id=pool[Math.floor(Math.random()*pool.length)];
+  next.push({type,id,locked:false,sold:false});used.add(type+':'+id);
+ }
+ stock=next;renderStockCards();
  $('shopScrap').textContent=scrap;$('reroll').disabled=scrap<5;
 }
 function startWave(){
  wave++;if(wave>20){finish(true);return}
- timeLeft=waveDuration(wave);spawnClock=.35;bossSpawned=false;bossKilled=wave%5!==0;
+ timeLeft=waveDuration(wave);spawnClock=.35;bossSpawned=false;bossKilled=wave%5!==0;bossOvertime=0;waveTransitioned=false;
  enemies=[];shots=[];hostileShots=[];state='play';hideScreens();
  say(wave%5===0?'WARNING! ELITE WAVE':'WAVE '+wave+' START');refreshHud();
 }
@@ -422,7 +470,7 @@ function finish(win){
 }
 function update(dt){
  if(state!=='play')return;
- gameTime+=dt;timeLeft-=dt;dashCooldown=Math.max(0,dashCooldown-dt);player.invulnerable=Math.max(0,player.invulnerable-dt);shake=Math.max(0,shake-dt*25);
+ gameTime+=dt;if(timeLeft>0)timeLeft-=dt;dashCooldown=Math.max(0,dashCooldown-dt);player.invulnerable=Math.max(0,player.invulnerable-dt);shake=Math.max(0,shake-dt*25);
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').style.opacity='0'}
  let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
  let dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
@@ -479,9 +527,15 @@ function update(dt){
  particles=particles.filter(p=>p.t>0);
  for(const t of texts){t.y-=28*dt;t.t-=dt}texts=texts.filter(t=>t.t>0);
  enemies=enemies.filter(e=>!e.dead);
- if(timeLeft<=0){
-  if(wave%5!==0||bossKilled)prepareShop();
-  else if(!enemies.some(e=>e.boss)){bossKilled=true;prepareShop()}
+ if(timeLeft<=0&&state==='play'){
+  const bossAlive=wave%5===0&&!bossKilled&&enemies.some(e=>e.boss);
+  if(bossAlive&&bossOvertime<20){
+   bossOvertime=Math.min(20,bossOvertime+dt);
+  }else{
+   if(bossAlive){enemies=enemies.filter(e=>!e.boss);say('ボスが撤退！ ウェーブクリア');}
+   prepareShop();
+   return;
+  }
  }
  refreshHud();
 }
@@ -638,7 +692,7 @@ $('dash').addEventListener('pointerdown',e=>{e.preventDefault();keys[' ']=true})
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('dash').addEventListener(ev,()=>keys[' ']=false));
 document.querySelectorAll('.char').forEach(b=>b.addEventListener('click',()=>begin(b.dataset.char)));
 $('nextWave').onclick=startWave;
-$('reroll').onclick=()=>{if(scrap>=5){scrap-=5;rollStock();renderStats('shopStats');refreshHud();say('品ぞろえを更新！')}};
+$('reroll').onclick=()=>{if(scrap>=5){scrap-=5;rollStock();renderStats('shopStats');refreshHud();say('ロック品を残して更新！')}};
 $('resume').onclick=()=>{state='play';hideScreens()};
 $('restart').onclick=()=>{state='menu';player=null;$('hud').style.display='none';$('bars').style.display='none';openScreen('menu')};
 requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame)});
