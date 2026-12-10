@@ -207,7 +207,7 @@ function closestTarget(x,y,range){
 function spawnEnemy(forceBoss){
  let a=rand(0,Math.PI*2),r=rand(560,730),x=clamp(player.x+Math.cos(a)*r,22,WORLD.w-22),y=clamp(player.y+Math.sin(a)*r,22,WORLD.h-22);
  const boss=!!forceBoss;
- let type='grunt';
+ let type=boss?'boss':'grunt';
  if(!boss){const roll=Math.random();if(wave>=2&&roll<.15)type='runner';else if(wave>=3&&roll<.29)type='brute';else if(wave>=4&&roll<.4)type='shooter'}
  const scale=1+(wave-1)*.16;
  const data={
