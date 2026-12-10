@@ -350,7 +350,7 @@ function update(dt){
   e.flash=Math.max(0,e.flash-dt);
  }
  for(const b of shots){
-  if(b.returning&&b.life<.65){const a=Math.atan2(player.y-b.y,player.x-b.x);b.vx=Math.cos(a)*b.vySpeed||Math.cos(a)*b.speed;b.vy=Math.sin(a)*b.vySpeed||Math.sin(a)*b.speed}
+  if(b.returning&&b.life<.65){const a=Math.atan2(player.y-b.y,player.x-b.x);b.vx=Math.cos(a)*520;b.vy=Math.sin(a)*520}
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
   for(const e of enemies){if(e.dead||b.hit.includes(e))continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){
    b.hit.push(e);hurtEnemy(e,b.damage);
