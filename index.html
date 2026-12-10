@@ -174,7 +174,7 @@ button:disabled{opacity:.34;cursor:not-allowed;filter:grayscale(.5);transform:no
     <div class="decision-heading"><div><div class="eyebrow">SHOP / PREPARE FOR NEXT WAVE</div><h2>ショップ</h2></div><div class="pill">MATERIALS <b id="shopScrap">0</b></div></div>
     <div class="decision-layout">
      <div class="decision-main">
-      <div class="eyebrow">EQUIPPED WEAPONS</div><div class="inventory" id="inventory"></div>
+      <div class="eyebrow">EQUIPPED WEAPONS <span style="float:right">SLOTS <b id="weaponSlots">1/6</b></span></div><div class="inventory" id="inventory"></div>
       <div class="eyebrow">ITEMS FOR SALE</div><div class="grid shopgrid" id="shopOptions"></div>
       <div class="actions"><button class="secondary" id="reroll">リロール (-5)</button><button class="primary" id="nextWave">次のウェーブへ →</button></div>
       <div class="note">購入したアイテムの効果はすぐに反映。同じ武器を重ねると合成される。</div>
@@ -297,11 +297,11 @@ function spawnEnemy(forceBoss){
  if(!boss){const roll=Math.random();if(wave>=2&&roll<.15)type='runner';else if(wave>=3&&roll<.29)type='brute';else if(wave>=4&&roll<.4)type='shooter'}
  const scale=1+(wave-1)*.16;
  const data={
-  grunt:{r:14,hp:10*scale,speed:78+wave*2,damage:1,color:'#fb7185',scrap:1},
-  runner:{r:10,hp:6*scale,speed:142+wave*2,damage:1,color:'#fbbf24',scrap:1},
-  brute:{r:21,hp:33*scale,speed:48+wave*1.5,damage:2,color:'#a78bfa',scrap:3},
-  shooter:{r:15,hp:13*scale,speed:57+wave*1.5,damage:1,color:'#38bdf8',scrap:2},
-  boss:{r:36,hp:260*scale,speed:52+wave,damage:3,color:'#e879f9',scrap:18}
+  grunt:{r:14,hp:10*scale,speed:78+wave*2,damage:1,color:'#817b94',scrap:1},
+  runner:{r:10,hp:6*scale,speed:142+wave*2,damage:1,color:'#aaa27d',scrap:1},
+  brute:{r:21,hp:33*scale,speed:48+wave*1.5,damage:2,color:'#746b8c',scrap:3},
+  shooter:{r:15,hp:13*scale,speed:57+wave*1.5,damage:1,color:'#788b91',scrap:2},
+  boss:{r:36,hp:260*scale,speed:52+wave,damage:3,color:'#9f789c',scrap:18}
  }[type];
  enemies.push({x,y,type,boss,r:data.r,hp:data.hp,maxHp:data.hp,speed:data.speed,damage:data.damage,color:data.color,scrap:data.scrap,contact:rand(.2,.8),fire:rand(.8,1.4),flash:0,dead:false});
 }
@@ -633,28 +633,62 @@ function draw(){
  const targetX=player?player.x:WORLD.w/2,targetY=player?player.y:WORLD.h/2;
  camX=clamp(targetX-W/2,0,WORLD.w-W);camY=clamp(targetY-H/2,0,WORLD.h-H);
  g.save();if(shake>0)g.translate(rand(-shake,shake),rand(-shake,shake));
- g.fillStyle='#101a2b';g.fillRect(0,0,W,H);
+ g.fillStyle='#3d3c3a';g.fillRect(0,0,W,H);
  g.save();g.translate(-camX,-camY);
- // endless-looking arena floor grid
- g.fillStyle='#121f32';g.fillRect(camX,camY,W,H);
- g.strokeStyle='#1c2c43';g.lineWidth=1;
+ // muted, rough arena ground inspired by the reference screenshot
+ g.fillStyle='#42413f';g.fillRect(camX,camY,W,H);
+ g.strokeStyle='#484745';g.lineWidth=1;
  const sx=Math.floor(camX/48)*48,sy=Math.floor(camY/48)*48;
  for(let x=sx;x<camX+W+48;x+=48){g.beginPath();g.moveTo(x,camY);g.lineTo(x,camY+H);g.stroke()}
  for(let y=sy;y<camY+H+48;y+=48){g.beginPath();g.moveTo(camX,y);g.lineTo(camX+W,y);g.stroke()}
  // map edge
- g.strokeStyle='#3e536f';g.lineWidth=5;g.strokeRect(4,4,WORLD.w-8,WORLD.h-8);
+ g.strokeStyle='#343432';g.lineWidth=5;g.strokeRect(4,4,WORLD.w-8,WORLD.h-8);
  // decorative scrap piles
- for(let x=170;x<WORLD.w;x+=310){for(let y=130+(Math.floor(x/310)%2)*90;y<WORLD.h;y+=330){g.fillStyle='#263a4e';g.beginPath();g.arc(x,y,8,0,Math.PI*2);g.fill();g.fillStyle='#344c61';g.fillRect(x-10,y+5,20,4)}}
- for(const d of drops){g.save();g.translate(d.x,d.y);g.rotate(Math.PI/4);g.fillStyle=d.type==='xp'?'#69e5f2':'#ffd166';g.shadowColor=g.fillStyle;g.shadowBlur=13;g.fillRect(-d.r/2,-d.r/2,d.r,d.r);g.restore()}
+ for(let x=Math.floor(camX/70)*70;x<camX+W+70;x+=70){
+  for(let y=Math.floor(camY/70)*70;y<camY+H+70;y+=70){
+   const seed=Math.abs(Math.sin(x*12.9898+y*78.233)*43758.5453)%1;
+   if(seed>.57){
+    g.strokeStyle=seed>.83?'#565552':'#4b4a47';g.lineWidth=seed>.83?1.5:1;
+    const ox=(seed*53)%48,oy=(seed*31)%48;
+    g.beginPath();g.moveTo(x+ox,y+oy);g.lineTo(x+ox+4+seed*5,y+oy-2-seed*3);g.stroke();
+   }
+   if(seed>.92){g.fillStyle='#565552';g.fillRect(x+22,y+13,2,2);g.fillRect(x+26,y+10,2,2)}
+  }
+ }
+ for(let x=170;x<WORLD.w;x+=310){for(let y=130+(Math.floor(x/310)%2)*90;y<WORLD.h;y+=330){g.fillStyle='#4b4946';g.beginPath();g.arc(x,y,8,0,Math.PI*2);g.fill();g.fillStyle='#55524e';g.fillRect(x-10,y+5,20,4)}}
+ for(const d of drops){
+  g.save();g.translate(d.x,d.y);
+  const col=d.type==='xp'?'#76df83':'#c6e879';
+  g.fillStyle=col;g.shadowColor=col;g.shadowBlur=9;
+  g.beginPath();g.ellipse(0,0,d.r*.9,d.r*.68,rand(-.3,.3),0,Math.PI*2);g.fill();
+  g.shadowBlur=0;g.strokeStyle='#315b39';g.lineWidth=1;g.stroke();
+  g.fillStyle='#e4ffc0';g.fillRect(-1,-2,2,2);g.restore();
+ }
  for(const b of shots){g.beginPath();g.fillStyle=b.color;g.shadowColor=b.color;g.shadowBlur=12;g.arc(b.x,b.y,b.r,0,Math.PI*2);g.fill();g.shadowBlur=0}
  for(const b of hostileShots){g.beginPath();g.fillStyle='#ff8199';g.shadowColor='#ff5578';g.shadowBlur=12;g.arc(b.x,b.y,b.r,0,Math.PI*2);g.fill();g.shadowBlur=0}
  for(const e of enemies){
-  g.save();g.translate(e.x,e.y);g.fillStyle=e.flash>0?'#fff':e.color;g.shadowColor=e.color;g.shadowBlur=e.boss?23:10;
-  g.beginPath();g.arc(0,0,e.r,0,Math.PI*2);g.fill();g.shadowBlur=0;
-  g.fillStyle='#28182e';g.beginPath();g.arc(-e.r*.34,-e.r*.12,Math.max(2,e.r*.12),0,7);g.arc(e.r*.34,-e.r*.12,Math.max(2,e.r*.12),0,7);g.fill();
-  if(e.boss){g.strokeStyle='#f4c7ff';g.lineWidth=3;g.beginPath();g.arc(0,0,e.r+7,0,Math.PI*2);g.stroke()}
+  g.save();g.translate(e.x,e.y);
+  const seed=Math.abs(Math.sin(e.x*12.1+e.y*7.7));
+  g.fillStyle=e.flash>0?'#fff':e.color;g.shadowColor=e.color;g.shadowBlur=e.boss?16:5;
+  g.beginPath();
+  for(let i=0;i<12;i++){
+   const a=i/12*Math.PI*2;
+   const wobble=.88+.12*Math.sin(i*4.7+seed*8);
+   const rx=Math.cos(a)*e.r*wobble,ry=Math.sin(a)*e.r*wobble;
+   if(i===0)g.moveTo(rx,ry);else g.lineTo(rx,ry);
+  }
+  g.closePath();g.fill();g.shadowBlur=0;
+  g.strokeStyle='#27252a';g.lineWidth=e.boss?3:2;g.stroke();
+  // Uneven eye sockets and small ink marks give the creatures a hand-drawn look.
+  g.fillStyle='#27232a';g.beginPath();
+  g.ellipse(-e.r*.32,-e.r*.12,Math.max(2,e.r*.16),Math.max(2,e.r*.21),-.15,0,Math.PI*2);
+  g.ellipse(e.r*.31,-e.r*.1,Math.max(2,e.r*.15),Math.max(2,e.r*.2),.12,0,Math.PI*2);g.fill();
+  g.fillStyle='#d6d1d9';g.beginPath();g.arc(-e.r*.28,-e.r*.16,Math.max(1.2,e.r*.055),0,Math.PI*2);g.arc(e.r*.34,-e.r*.15,Math.max(1.2,e.r*.05),0,Math.PI*2);g.fill();
+  g.strokeStyle='#38313d';g.lineWidth=1;
+  g.beginPath();g.moveTo(-e.r*.18,e.r*.35);g.lineTo(e.r*.18,e.r*.32);g.stroke();
+  if(e.boss){g.strokeStyle='#d6b9d8';g.lineWidth=2;g.beginPath();g.arc(0,0,e.r+5,0,Math.PI*2);g.stroke()}
   g.restore();
-  if(e.hp<e.maxHp||e.boss){g.fillStyle='#29364a';g.fillRect(e.x-e.r,e.y-e.r-11,e.r*2,5);g.fillStyle=e.boss?'#e879f9':'#fb7185';g.fillRect(e.x-e.r,e.y-e.r-11,e.r*2*clamp(e.hp/e.maxHp,0,1),5)}
+  if(e.hp<e.maxHp||e.boss){g.fillStyle='#292929';g.fillRect(e.x-e.r,e.y-e.r-11,e.r*2,5);g.fillStyle=e.boss?'#b58ab2':'#9b8da4';g.fillRect(e.x-e.r,e.y-e.r-11,e.r*2*clamp(e.hp/e.maxHp,0,1),5)}
  }
  if(player){
   const aimTarget=closestTarget(player.x,player.y,Infinity);
