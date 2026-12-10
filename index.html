@@ -30,6 +30,31 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #toast{position:absolute;z-index:3;top:78px;left:50%;transform:translateX(-50%);padding:8px 13px;border:1px solid #7285a4;border-radius:9px;background:#0b1629ed;font-size:12px;font-weight:950;white-space:nowrap;opacity:0;transition:opacity .18s;pointer-events:none}
 .overlay{position:absolute;inset:0;z-index:5;display:none;place-items:center;padding:14px;background:#080d18e8;backdrop-filter:blur(5px)}
 .panel{width:min(790px,97%);max-height:96%;overflow:auto;padding:clamp(15px,2.5vw,25px);border:1px solid #5d7192;border-radius:17px;background:linear-gradient(145deg,#22304b,#121c30 72%);box-shadow:0 24px 70px #000b;text-align:center}
+.decision-panel{width:min(1020px,98%);background:linear-gradient(145deg,#34445b,#1b293d 78%);border:2px solid #8b9cb2;text-align:left}
+.decision-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.decision-layout{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:14px;align-items:start}
+.decision-main{min-width:0}
+.decision-main .grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+.decision-main .shopgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.decision-main .card{min-height:132px;border-width:2px;background:linear-gradient(160deg,#50617a,#293a51);box-shadow:inset 0 1px #ffffff20}
+.decision-main .card .icon{font-size:25px}
+.decision-main .card small{color:#e0e7f1}
+.decision-main .card.tier1{border-color:#aebac8}
+.decision-main .card.tier2{border-color:#76c9d6;background:linear-gradient(160deg,#365c73,#263c56)}
+.decision-main .card.tier3{border-color:#b58be8;background:linear-gradient(160deg,#574477,#322d51)}
+.decision-main .card.tier4{border-color:#f2c86e;background:linear-gradient(160deg,#72562e,#41374a)}
+.tier-label{font-size:9px;letter-spacing:1px;font-weight:1000;color:#f9df9a}
+.stat-panel{border:1px solid #73849c;border-radius:12px;background:linear-gradient(180deg,#e8e0ca,#d4cbb4);color:#273449;padding:10px;box-shadow:inset 0 1px #fff9}
+.stat-title{display:flex;justify-content:space-between;align-items:center;padding:2px 3px 8px;border-bottom:2px solid #a69b80;font-size:13px;font-weight:1000;color:#25354c}
+.stat-title span{font-size:9px;color:#68758a}
+.stat-list{display:grid;grid-template-columns:1fr;gap:0;margin-top:5px}
+.stat-row{display:flex;justify-content:space-between;gap:7px;align-items:center;padding:4px 3px;border-bottom:1px solid #b9b09c;font-size:10px;line-height:1.2}
+.stat-row:last-child{border-bottom:0}
+.stat-name{display:flex;align-items:center;gap:6px;color:#48566b}
+.stat-value{font-weight:1000;color:#233248;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat-summary{margin-top:8px;padding:7px;border-radius:7px;background:#c6bea9;color:#39485e;font-size:10px;line-height:1.45}
+.stat-panel .stat-title .live{color:#397b59}
+.decision-caption{margin:8px 0 0;color:#d8e0ec;font-size:10px;line-height:1.45}
 .eyebrow{color:#93a8c9;font-size:10px;font-weight:1000;letter-spacing:2.2px;text-transform:uppercase}
 h1{margin:5px 0 8px;font-size:clamp(30px,5vw,54px);line-height:1;letter-spacing:2px;color:#c7f7fa;text-shadow:0 0 24px #67e8f955}
 h2{margin:4px 0 6px;font-size:clamp(21px,3vw,32px);color:#f8fafc}
@@ -56,6 +81,14 @@ button:disabled{opacity:.34;cursor:not-allowed;filter:grayscale(.5);transform:no
 .pad button{padding:0;border:1px solid #7489aa;border-radius:8px;background:#1a2d49eF;color:#fff}
 .pad .blank{visibility:hidden}
 #dash{width:67px;height:67px;padding:0;border-radius:50%;pointer-events:auto;background:linear-gradient(145deg,#c7b7ff,#827cf2);border:2px solid #e1d7ff}
+@media(max-width:760px){
+ .decision-layout{grid-template-columns:1fr}
+ .decision-main .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .decision-main .shopgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stat-panel{display:grid;grid-template-columns:1fr}
+ .stat-list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
+ .decision-panel{width:99%}
+}
 @media(max-width:680px){
  body{padding:0}#app{width:100%}.topline{padding:7px 10px;margin:0}
  #arena{aspect-ratio:4/5;min-height:370px;max-height:89vh;border-radius:0}
@@ -100,17 +133,27 @@ button:disabled{opacity:.34;cursor:not-allowed;filter:grayscale(.5);transform:no
   </section>
 
   <section class="overlay" id="levelup">
-   <div class="panel"><div class="eyebrow">LEVEL UP</div><h2>強化を選択！</h2><p>このランのあいだ能力がアップするよ。</p><div class="grid" id="upgradeOptions"></div></div>
+   <div class="panel decision-panel">
+    <div class="decision-heading"><div><div class="eyebrow">LEVEL UP / STATUS UPGRADE</div><h2>アップグレードを選択</h2></div><div class="pill">LEVEL <b id="levelChoice">2</b></div></div>
+    <div class="decision-layout">
+     <div class="decision-main"><div class="grid" id="upgradeOptions"></div><p class="decision-caption">4つの候補から1つを選択。レア度が高いほど上昇値が大きくなるよ。</p></div>
+     <aside class="stat-panel"><div class="stat-title">現在のステータス <span class="live">LIVE</span></div><div class="stat-list" id="levelStats"></div><div class="stat-summary" id="levelSummary"></div></aside>
+    </div>
+   </div>
   </section>
 
   <section class="overlay" id="shop">
-   <div class="panel">
-    <div class="eyebrow">BETWEEN WAVES</div><h2>補給ショップ</h2>
-    <p>武器を買って火力を上げよう。同じ武器を買うと合成されてレベルアップ！<br>所持スクラップ：<strong style="color:#ffdf83" id="shopScrap">0</strong>　/　武器枠 <strong id="weaponSlots">1/6</strong></p>
-    <div class="eyebrow">EQUIPPED WEAPONS</div><div class="inventory" id="inventory"></div>
-    <div class="eyebrow">TODAY'S STOCK</div><div class="grid shopgrid" id="shopOptions"></div>
-    <div class="actions"><button class="secondary" id="reroll">品ぞろえ更新 (-5)</button><button class="primary" id="nextWave">次のウェーブへ →</button></div>
-    <div class="note">武器は最大6種類。各武器はLv.4まで強化可能。アイテムは購入するとすぐに効果が発動。</div>
+   <div class="panel decision-panel">
+    <div class="decision-heading"><div><div class="eyebrow">SHOP / PREPARE FOR NEXT WAVE</div><h2>ショップ</h2></div><div class="pill">MATERIALS <b id="shopScrap">0</b></div></div>
+    <div class="decision-layout">
+     <div class="decision-main">
+      <div class="eyebrow">EQUIPPED WEAPONS</div><div class="inventory" id="inventory"></div>
+      <div class="eyebrow">ITEMS FOR SALE</div><div class="grid shopgrid" id="shopOptions"></div>
+      <div class="actions"><button class="secondary" id="reroll">リロール (-5)</button><button class="primary" id="nextWave">次のウェーブへ →</button></div>
+      <div class="note">購入したアイテムの効果はすぐに反映。同じ武器を重ねると合成される。</div>
+     </div>
+     <aside class="stat-panel"><div class="stat-title">現在のステータス <span class="live">LIVE</span></div><div class="stat-list" id="shopStats"></div><div class="stat-summary" id="shopSummary"></div></aside>
+    </div>
    </div>
   </section>
 
@@ -154,20 +197,26 @@ const itemDefs=[
  {id:'glove',name:'クイックグローブ',icon:'🥊',cost:25,desc:'全武器の攻撃速度 +12%',apply:p=>p.fireRate*=1.12},
  {id:'magnet',name:'スクラップ磁石',icon:'🧲',cost:18,desc:'経験値の回収範囲 +65',apply:p=>p.magnet+=65},
  {id:'armor',name:'強化アーマー',icon:'🛡️',cost:28,desc:'受けるダメージを15%軽減',apply:p=>p.armor=Math.min(.6,p.armor+.15)},
- {id:'luck',name:'ラッキーチャーム',icon:'🍀',cost:24,desc:'素材ドロップ率アップ',apply:p=>p.luck+=.22},
+ {id:'luck',name:'ラッキーチャーム',icon:'🍀',cost:24,desc:'運 +15',apply:p=>p.luck+=15},
  {id:'regen',name:'ナノ修復器',icon:'💚',cost:31,desc:'5秒ごとにHPを1.2回復',apply:p=>p.regen+=1.2}
 ];
 const upgradeDefs=[
- {name:'火力増幅',icon:'💥',desc:'攻撃ダメージ +12%',apply:p=>p.power*=1.12},
- {name:'高速移動',icon:'🏃',desc:'移動速度 +10%',apply:p=>p.speed*=1.10},
- {name:'追加装甲',icon:'❤️',desc:'最大HP +4、HP +4',apply:p=>{p.maxHp+=4;p.hp=Math.min(p.maxHp,p.hp+4)}},
- {name:'連射訓練',icon:'⚡',desc:'攻撃速度 +12%',apply:p=>p.fireRate*=1.12},
- {name:'磁力強化',icon:'🧲',desc:'経験値回収範囲 +55',apply:p=>p.magnet+=55},
- {name:'防御姿勢',icon:'🛡️',desc:'受けるダメージを10%軽減',apply:p=>p.armor=Math.min(.6,p.armor+.1)},
- {name:'幸運',icon:'🍀',desc:'素材ドロップ率アップ',apply:p=>p.luck+=.15},
- {name:'自然回復',icon:'💚',desc:'5秒ごとにHPを0.8回復',apply:p=>p.regen+=.8},
- {name:'精密射撃',icon:'🎯',desc:'攻撃ダメージ +7%、攻撃速度 +5%',apply:p=>{p.power*=1.07;p.fireRate*=1.05}},
- {name:'戦利品ハンター',icon:'💰',desc:'敵から得る素材 +1',apply:p=>p.bonusScrap++}
+ {id:'maxHp',name:'最大HP',icon:'❤️',unit:'',values:[3,6,9,12],apply:(p,v)=>{p.maxHp+=v;p.hp+=v}},
+ {id:'regen',name:'HP再生',icon:'💚',unit:'',values:[2,3,4,5],apply:(p,v)=>p.regen+=v},
+ {id:'lifesteal',name:'ライフスティール',icon:'🦷',unit:'%',values:[1,2,3,4],apply:(p,v)=>p.lifesteal+=v},
+ {id:'damage',name:'ダメージ',icon:'💪',unit:'%',values:[5,8,12,16],apply:(p,v)=>p.power*=1+v/100},
+ {id:'melee',name:'近接ダメージ',icon:'🥊',unit:'',values:[2,4,6,8],apply:(p,v)=>p.meleeDamage+=v},
+ {id:'ranged',name:'遠距離ダメージ',icon:'🎯',unit:'',values:[1,2,3,4],apply:(p,v)=>p.rangedDamage+=v},
+ {id:'elemental',name:'エレメンタル',icon:'✨',unit:'',values:[1,2,3,4],apply:(p,v)=>p.elementalDamage+=v},
+ {id:'attackSpeed',name:'攻撃速度',icon:'⚡',unit:'%',values:[5,10,15,20],apply:(p,v)=>p.attackSpeed+=v},
+ {id:'crit',name:'クリティカル率',icon:'🎯',unit:'%',values:[3,5,7,9],apply:(p,v)=>p.critChance+=v},
+ {id:'engineering',name:'エンジニアリング',icon:'🔧',unit:'',values:[2,3,4,5],apply:(p,v)=>p.engineering+=v},
+ {id:'range',name:'射程',icon:'🔭',unit:'',values:[15,30,45,60],apply:(p,v)=>p.range+=v},
+ {id:'armor',name:'アーマー',icon:'🛡️',unit:'',values:[1,2,3,4],apply:(p,v)=>p.armor=Math.min(.75,p.armor+v*.06)},
+ {id:'dodge',name:'回避',icon:'🌀',unit:'%',values:[3,6,9,12],apply:(p,v)=>p.dodge=Math.min(60,p.dodge+v)},
+ {id:'speed',name:'スピード',icon:'👟',unit:'%',values:[3,6,9,12],apply:(p,v)=>{p.speed*=1+v/100;p.speedBonus+=v}},
+ {id:'luck',name:'運',icon:'🍀',unit:'',values:[5,10,15,20],apply:(p,v)=>p.luck+=v},
+ {id:'harvesting',name:'収穫',icon:'🧰',unit:'',values:[5,8,10,12],apply:(p,v)=>p.harvesting+=v}
 ];
 let state='menu',player=null,keys={},weapons=[],enemies=[],shots=[],hostileShots=[],drops=[],particles=[],texts=[],decor=[];
 let wave=1,timeLeft=20,spawnClock=0,gameTime=0,kills=0,scrap=0,level=1,xp=0,xpGoal=9,pendingLevels=0;
@@ -187,12 +236,12 @@ function waveDuration(n){
 }
 function makePlayer(kind){
  const base={normal:{hp:12,speed:228,armor:0},runner:{hp:9,speed:285,armor:0},guardian:{hp:17,speed:195,armor:.12}}[kind];
- return {x:WORLD.w/2,y:WORLD.h/2,r:17,hp:base.hp,maxHp:base.hp,speed:base.speed,power:1,fireRate:1,magnet:125,armor:base.armor,luck:0,regen:0,bonusScrap:0,invulnerable:0,faceX:1,faceY:0};
+ return {x:WORLD.w/2,y:WORLD.h/2,r:17,hp:base.hp,maxHp:base.hp,speed:base.speed,speedBonus:0,power:1,fireRate:1,attackSpeed:0,meleeDamage:0,rangedDamage:0,elementalDamage:0,critChance:0,range:0,engineering:0,dodge:0,lifesteal:0,harvesting:0,magnet:125,armor:base.armor,luck:0,regen:0,bonusScrap:0,invulnerable:0,faceX:1,faceY:0};
 }
 function begin(kind){
  player=makePlayer(kind);weapons=[{id:'pistol',level:1,cd:.2,angle:0}];
  enemies=[];shots=[];hostileShots=[];drops=[];particles=[];texts=[];
- wave=1;timeLeft=waveDuration(1);spawnClock=.35;gameTime=0;kills=0;scrap=12;level=1;xp=0;xpGoal=9;pendingLevels=0;
+ wave=1;timeLeft=waveDuration(1);spawnClock=.35;gameTime=0;kills=0;scrap=30;level=1;xp=0;xpGoal=9;pendingLevels=0;
  dashCooldown=0;regenTimer=0;shake=0;bossSpawned=false;bossKilled=false;shopRerolls=0;state='play';
  $('hud').style.display='flex';$('bars').style.display='grid';hideScreens();refreshHud();say('WAVE 1 / SURVIVE!');
 }
@@ -228,49 +277,96 @@ function spawnEnemy(forceBoss){
 function killEnemy(e){
  if(e.dead)return;e.dead=true;kills++;addFx(e.x,e.y,e.color,e.boss?28:10);
  drops.push({x:e.x,y:e.y,r:e.boss?9:6,type:'xp',value:e.boss?16:2,scrap:0});
- if(Math.random()<.34+player.luck)drops.push({x:e.x+rand(-12,12),y:e.y+rand(-12,12),r:5,type:'scrap',value:0,scrap:1+player.bonusScrap});
- if(e.boss){bossKilled=true;scrap+=8;label(e.x,e.y-40,'ELITE DOWN!','#f0abfc');say('ELITE DEFEATED  +8 SCRAP')}
+ if(Math.random()<Math.min(.85,.34+player.luck/100))drops.push({x:e.x+rand(-12,12),y:e.y+rand(-12,12),r:5,type:'scrap',value:0,scrap:1+player.bonusScrap});
+ if(e.boss){bossKilled=true;scrap+=8+Math.floor(player.harvesting/5);label(e.x,e.y-40,'ELITE DOWN!','#f0abfc');say('ELITE DEFEATED  +8 SCRAP')}
 }
 function hurtEnemy(e,amount){
  if(!e||e.dead)return;e.hp-=amount;e.flash=.08;if(e.hp<=0)killEnemy(e);
 }
 function shootFrom(w){
- const def=weaponDefs[w.id],target=closestTarget(player.x,player.y,def.range);
+ const def=weaponDefs[w.id],target=closestTarget(player.x,player.y,def.range+player.range);
  if(!target)return;
  const angle=Math.atan2(target.y-player.y,target.x-player.x);
+ const classDamage=def.kind==='melee'?player.meleeDamage:(w.id==='arc'?player.elementalDamage:player.rangedDamage);
  const power=player.power*(1+(w.level-1)*.34);
  if(def.kind==='melee'){
   addFx(player.x+Math.cos(angle)*42,player.y+Math.sin(angle)*42,def.color,10);
-  for(const e of enemies){if(!e.dead&&Math.hypot(e.x-player.x,e.y-player.y)<def.range+e.r){const a=Math.atan2(e.y-player.y,e.x-player.x);let diff=Math.atan2(Math.sin(a-angle),Math.cos(a-angle));if(Math.abs(diff)<1.05)hurtEnemy(e,def.damage*power)}}
+  for(const e of enemies){if(!e.dead&&Math.hypot(e.x-player.x,e.y-player.y)<def.range+e.r){const a=Math.atan2(e.y-player.y,e.x-player.x);let diff=Math.atan2(Math.sin(a-angle),Math.cos(a-angle));if(Math.abs(diff)<1.05){const crit=Math.random()<player.critChance/100?1.5:1;hurtEnemy(e,(def.damage+classDamage)*power*crit);if(Math.random()<player.lifesteal/100)player.hp=Math.min(player.maxHp,player.hp+1)}}}
  }else{
   for(let i=0;i<def.count;i++){
    const offset=(i-(def.count-1)/2)*(def.spread||0),a=angle+offset;
-   shots.push({x:player.x+Math.cos(a)*22,y:player.y+Math.sin(a)*22,vx:Math.cos(a)*def.speed,vy:Math.sin(a)*def.speed,damage:def.damage*power,life:1.55,range:0,pierce:def.pierce+(w.level>=3?1:0),hit:[],color:def.color,r:def.radius,rocket:def.kind==='rocket',returning:w.id==='boomerang',origin:{x:player.x,y:player.y}});
+   shots.push({x:player.x+Math.cos(a)*22,y:player.y+Math.sin(a)*22,vx:Math.cos(a)*def.speed,vy:Math.sin(a)*def.speed,damage:(def.damage+classDamage)*power*(Math.random()<player.critChance/100?1.5:1),life:1.55+player.range/1000,range:0,pierce:def.pierce+(w.level>=3?1:0),hit:[],color:def.color,r:def.radius,rocket:def.kind==='rocket',returning:w.id==='boomerang',origin:{x:player.x,y:player.y}});
   }
  }
- const delay=def.rate/Math.max(.35,player.fireRate)/(1+(w.level-1)*.045);
+ const delay=def.rate/Math.max(.35,player.fireRate*(1+player.attackSpeed/100))/(1+(w.level-1)*.045);
  w.cd=delay;
 }
 function damagePlayer(amount){
  if(player.invulnerable>0||state!=='play')return;
+ if(Math.random()<player.dodge/100){label(player.x,player.y-24,'DODGE!','#a5f3fc');player.invulnerable=.18;return}
  const actual=Math.max(1,Math.ceil(amount*(1-player.armor)));player.hp-=actual;player.invulnerable=.58;shake=7;
  addFx(player.x,player.y,'#ff6b83',12);label(player.x,player.y-26,'-'+actual,'#ff718b');
  if(player.hp<=0)finish(false);
 }
 function addExperience(n){
  xp+=n;
- while(xp>=xpGoal){xp-=xpGoal;level++;xpGoal=Math.ceil(xpGoal*1.24+2);pendingLevels++}
+ while(xp>=xpGoal){xp-=xpGoal;level++;player.maxHp+=1;player.hp=Math.min(player.maxHp,player.hp+1);xpGoal=Math.ceil(xpGoal*1.24+2);pendingLevels++}
  if(pendingLevels>0&&state==='play')showLevelUp();
 }
+function getUpgradeTier(){
+ // Brotato-style milestone guarantees: Lv.5 gives tier II; Lv.10/15/20 give tier III.
+ if(level===5)return 2;
+ if(level===10||level===15||level===20)return 3;
+ const luckBoost=Math.min(12,player.luck*.12);
+ const waveBoost=Math.min(8,wave*.25);
+ const roll=Math.random()*100-luckBoost-waveBoost;
+ if(roll<2)return 4;
+ if(roll<10)return 3;
+ if(roll<30)return 2;
+ return 1;
+}
+function renderStats(target){
+ const rows=[
+  ['❤️','最大HP',Math.ceil(player.hp)+' / '+player.maxHp],
+  ['💚','HP再生',player.regen],
+  ['🦷','ライフスティール',player.lifesteal+'%'],
+  ['💪','ダメージ',Math.round((player.power-1)*100)+'%'],
+  ['🥊','近接ダメージ','+'+player.meleeDamage],
+  ['🎯','遠距離ダメージ','+'+player.rangedDamage],
+  ['✨','エレメンタル','+'+player.elementalDamage],
+  ['⚡','攻撃速度','+'+player.attackSpeed+'%'],
+  ['🎯','クリティカル',''+player.critChance+'%'],
+  ['🔧','エンジニアリング','+'+player.engineering],
+  ['🔭','射程','+'+player.range],
+  ['🛡️','アーマー',Math.round(player.armor/.06)+''],
+  ['🌀','回避',player.dodge+'%'],
+  ['👟','スピード','+'+player.speedBonus+'%'],
+  ['🍀','運','+'+player.luck],
+  ['🧰','収穫','+'+player.harvesting]
+ ];
+ const box=$(target);
+ box.innerHTML=rows.map(r=>'<div class="stat-row"><span class="stat-name"><span>'+r[0]+'</span>'+r[1]+'</span><span class="stat-value">'+r[2]+'</span></div>').join('');
+ const summary=$(target==='levelStats'?'levelSummary':'shopSummary');
+ summary.innerHTML='武器 '+weapons.length+'/6　・　回収範囲 '+Math.round(player.magnet)+'<br>素材 '+scrap+'　・　撃破 '+kills;
+}
 function showLevelUp(){
- state='levelup';const candidates=[...upgradeDefs].sort(()=>Math.random()-.5).slice(0,3);
+ state='levelup';
+ const candidates=[];
+ const available=[...upgradeDefs];
+ for(let i=0;i<4&&available.length;i++){
+  const idx=Math.floor(Math.random()*available.length),u=available.splice(idx,1)[0],tier=getUpgradeTier();
+  candidates.push({u,tier,value:u.values[tier-1]});
+ }
  const box=$('upgradeOptions');box.innerHTML='';
- candidates.forEach(u=>{
-  const b=document.createElement('button');b.className='card';
-  b.innerHTML='<span class="icon">'+u.icon+'</span><strong>'+u.name+'</strong><small>'+u.desc+'</small><span class="price">SELECT</span>';
-  b.onclick=()=>{u.apply(player);pendingLevels--;addFx(player.x,player.y,'#77e5ee',18);if(pendingLevels>0){state='play';showLevelUp()}else{state='play';hideScreens();say(u.name+' を獲得！')}refreshHud()};
+ $('levelChoice').textContent=level;
+ candidates.forEach(({u,tier,value})=>{
+  const b=document.createElement('button');b.className='card tier'+tier;
+  const names=['','COMMON','UNCOMMON','RARE','LEGENDARY'];
+  b.innerHTML='<span class="tier-label">'+names[tier]+'</span><span class="icon">'+u.icon+'</span><strong>'+u.name+'</strong><small>+'+value+u.unit+'</small><span class="price">この強化を選ぶ</span>';
+  b.onclick=()=>{u.apply(player,value);pendingLevels--;addFx(player.x,player.y,'#77e5ee',18);if(pendingLevels>0){state='play';showLevelUp()}else{state='play';hideScreens();say(u.name+' +'+value+u.unit)}renderStats('levelStats');refreshHud()};
   box.appendChild(b);
  });
+ renderStats('levelStats');
  openScreen('levelup');
 }
 function showInventory(){
@@ -279,8 +375,8 @@ function showInventory(){
  $('weaponSlots').textContent=weapons.length+'/6';
 }
 function prepareShop(){
- state='shop';scrap+=7+Math.floor(wave*.8);$('shopScrap').textContent=scrap;
- showInventory();rollStock();openScreen('shop');refreshHud();
+ state='shop';scrap+=7+Math.floor(wave*.8)+Math.floor(player.harvesting/5);$('shopScrap').textContent=scrap;
+ showInventory();rollStock();renderStats('shopStats');openScreen('shop');refreshHud();
 }
 function rollStock(){
  const box=$('shopOptions');box.innerHTML='';stock=[];
@@ -306,7 +402,7 @@ function rollStock(){
     else{weapons.push({id:entry.id,level:1,cd:.25,angle:0});say(def.name+' を装備！')}
     showInventory();
    }else{def.apply(player);say(def.name+' を購入！')}
-   $('shopScrap').textContent=scrap;refreshHud();rollStock();
+   $('shopScrap').textContent=scrap;refreshHud();rollStock();renderStats('shopStats');
   };
   box.appendChild(b);
  });
@@ -359,7 +455,7 @@ function update(dt){
   if(b.returning&&b.life<.65){const a=Math.atan2(player.y-b.y,player.x-b.x);b.vx=Math.cos(a)*520;b.vy=Math.sin(a)*520}
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
   for(const e of enemies){if(e.dead||b.hit.includes(e))continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){
-   b.hit.push(e);hurtEnemy(e,b.damage);
+   b.hit.push(e);hurtEnemy(e,b.damage);if(Math.random()<player.lifesteal/100)player.hp=Math.min(player.maxHp,player.hp+1);
    if(b.rocket){
     for(const other of enemies){if(!other.dead&&Math.hypot(other.x-b.x,other.y-b.y)<76)hurtEnemy(other,b.damage*.62)}
     addFx(b.x,b.y,b.color,20);b.life=0;break;
