@@ -339,7 +339,7 @@ let camX=0,camY=0,last=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rand=(a,b)=>a+Math.random()*(b-a);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function hideScreens(){['menu','levelup','shop','pause','result'].forEach(id=>$(id).style.display='none')}
+function hideScreens(){['menu','waveclear','levelup','shop','pause','result'].forEach(id=>$(id).style.display='none')}
 function openScreen(id){hideScreens();$(id).style.display='grid'}
 function say(s){$('toast').textContent=s;$('toast').style.opacity='1';toastTimer=1.65}
 function waveDuration(n){
@@ -356,7 +356,7 @@ function begin(kind){
  player=makePlayer(kind);weapons=[{id:'pistol',level:1,cd:.2,angle:0}];itemsOwned=[];
  enemies=[];shots=[];hostileShots=[];drops=[];particles=[];texts=[];
  wave=1;timeLeft=waveDuration(1);spawnClock=.35;gameTime=0;kills=0;scrap=30;level=1;xp=0;xpGoal=9;pendingLevels=0;
- dashCooldown=0;regenTimer=0;shake=0;bossSpawned=false;bossKilled=false;bossOvertime=0;waveTransitioned=false;stock=[];shopRerolls=0;state='play';
+ dashCooldown=0;regenTimer=0;shake=0;bossSpawned=false;bossKilled=false;bossOvertime=0;waveTransitioned=false;waveClearTimer=0;stock=[];shopRerolls=0;shopStatsTab='primary';state='play';
  $('hud').style.display='flex';$('bars').style.display='grid';$('nextWave').textContent='GO (Wave 2) →';hideScreens();refreshHud();say('WAVE 1 / SURVIVE!');
 }
 function refreshHud(){
@@ -521,7 +521,8 @@ function recycleWeapon(index){
  const w=weapons[index];if(!w)return;
  const def=weaponDefs[w.id],refund=Math.max(2,Math.round(def.cost*.35+w.level*2));
  weapons.splice(index,1);scrap+=refund;showInventory();refreshHud();
- $('shopScrap').textContent=scrap;rollStock();renderStats('shopStats');
+ $('shopScrap').textContent=scrap;renderStockCards();renderStats('shopStats');
+ $('reroll').disabled=scrap<5;
  say(def.name+' を再利用！ +'+refund);
 }
 function weaponClassBonus(id){
