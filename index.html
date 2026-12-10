@@ -1,76 +1,385 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UNKO ARENA</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111827">
+<title>UNKO ARENA | SURVIVORS</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0a1020;color:#f4f6ff;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}
-#shell{width:min(100vw,1000px);padding:10px}#game{position:relative;width:100%;aspect-ratio:16/9;min-height:300px;background:#111a2c;border:2px solid #53658d;border-radius:16px;overflow:hidden;box-shadow:0 16px 60px #0009}
+:root{color-scheme:dark;--bg:#090d18;--panel:#151e31;--line:#35445f;--cyan:#67e8f9;--gold:#fbbf24;--pink:#fb7185;--green:#86efac}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 0,#1a2943 0,#090d18 58%);color:#f4f7ff;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{display:grid;place-items:center;padding:12px}
+#shell{width:min(1120px,100%)}.brand{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 9px}.brand strong{font-size:14px;letter-spacing:3px;color:#c4b5fd}.brand span{font-size:11px;color:#93a4c2}
+#stage{position:relative;width:100%;aspect-ratio:16/10;min-height:360px;max-height:82vh;overflow:hidden;border:1px solid #526382;border-radius:18px;background:#111a2a;box-shadow:0 24px 80px #0009}
 canvas{width:100%;height:100%;display:block;touch-action:none}
-#hud{position:absolute;inset:10px 12px auto;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}.tag{background:#0b1224e8;border:1px solid #52648c;border-radius:9px;padding:6px 10px;font-size:clamp(10px,1.5vw,14px);font-weight:800}
-#hpbar{position:absolute;top:48px;left:12px;width:180px;height:9px;background:#3b2334;border-radius:9px;overflow:hidden}#hpfill{height:100%;background:#fb7185;width:100%}
-#xpbar{position:absolute;bottom:0;left:0;height:5px;background:#67e8f9;width:0}
-.overlay{position:absolute;inset:0;background:#080d19df;display:grid;place-items:center;padding:14px}
-.panel{width:min(92%,600px);max-height:94%;overflow:auto;text-align:center;padding:clamp(16px,3vw,28px);border:1px solid #7083b5;border-radius:18px;background:linear-gradient(145deg,#202d4c,#111a2d);box-shadow:0 15px 55px #000a}
-h1{font-size:clamp(25px,5vw,48px);color:#a5f3fc;margin:0 0 8px;letter-spacing:2px}p{color:#d1d9ee;line-height:1.6}
-button{cursor:pointer;border:1px solid #8296c7;border-radius:12px;background:linear-gradient(135deg,#67e8f9,#818cf8);color:#10172a;font-weight:900;font-size:15px;padding:12px 18px;margin:5px}
-button:hover{filter:brightness(1.12)}button:disabled{opacity:.4;cursor:default}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.card{background:#263653;color:white;min-height:105px;border:1px solid #7489b6}.card b{display:block;color:#a5f3fc;font-size:16px;margin-bottom:6px}.card small{color:#d5def3;line-height:1.4}
-#mobile{display:none;position:absolute;bottom:12px;left:12px;right:12px;justify-content:space-between;pointer-events:none}.pad{display:grid;grid-template:repeat(3,34px)/repeat(3,34px);gap:3px;pointer-events:auto}.pad button{margin:0;padding:0;background:#25385cbb;color:white}.pad .empty{visibility:hidden}#dash{pointer-events:auto;border-radius:50%;width:66px;height:66px;padding:0;background:#b4a4f6}
-@media(max-width:650px){#mobile{display:flex}.cards{grid-template-columns:1fr}.card{min-height:65px}.panel{max-height:90%}#hpbar{top:48px;width:130px}}
-</style></head>
-<body><div id="shell"><div id="game">
-<canvas id="cv" width="960" height="540"></canvas>
-<div id="hud"><span class="tag">WAVE <span id="wave">1</span>/5</span><span class="tag">TIME <span id="timer">30</span></span><span class="tag">HP <span id="hp">10</span>/<span id="maxhp">10</span></span><span class="tag">SCRAP <span id="cash">0</span></span><span class="tag">✦ <span id="level">1</span></span></div><div id="hpbar"><div id="hpfill"></div></div><div id="xpbar"></div>
-<div class="overlay" id="start"><div class="panel"><h1>UNKO ARENA</h1><p><b>Brotato風・アリーナサバイバル！</b><br>小さな主人公を操作して、敵の群れから生き残ろう。<br>敵を倒して素材を集め、ウェーブの合間に強化！</p><p>⌨️ <b>WASD / 矢印キー</b>で移動　｜　Spaceでダッシュ<br>攻撃は自動！ まずは30秒生き残ろう。</p><button id="startBtn">START</button></div></div>
-<div class="overlay" id="shop" style="display:none"><div class="panel"><h1>SHOP TIME</h1><p>ウェーブクリア！ 素材を使って強化しよう。<br>所持素材：<b id="shopcash">0</b></p><div class="cards" id="shopcards"></div><button id="next">次のウェーブへ</button></div></div>
-<div class="overlay" id="end" style="display:none"><div class="panel"><h1 id="endtitle">GAME OVER</h1><p id="endtext"></p><button id="retry">もう一度！</button></div></div>
-<div id="mobile"><div class="pad"><span class="empty"></span><button data-key="ArrowUp">▲</button><span class="empty"></span><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button><span class="empty"></span><span class="empty"></span><span class="empty"></span></div><button id="dash">DASH</button></div>
-</div></div>
+#hud{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.hudgroup{display:flex;gap:6px;flex-wrap:wrap}.chip{background:#091222db;border:1px solid #455674;border-radius:9px;padding:6px 9px;font-size:clamp(10px,1.15vw,13px);font-weight:800;box-shadow:0 3px 10px #0004}.chip em{font-style:normal;color:var(--cyan)}
+#bars{position:absolute;left:12px;right:12px;top:48px;display:grid;grid-template-columns:1fr 1fr;gap:6px;pointer-events:none}.barrow{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:900;color:#dbeafe;text-shadow:0 1px 3px #000}.bar{height:8px;flex:1;background:#263247;border:1px solid #52617a;border-radius:20px;overflow:hidden}.fill{height:100%;width:100%;transition:width .12s}.hpfill{background:linear-gradient(90deg,#fb7185,#fda4af)}.xpfill{background:linear-gradient(90deg,#22d3ee,#a5f3fc)}
+#bottomhint{position:absolute;bottom:9px;left:12px;padding:5px 8px;border-radius:7px;background:#091222c9;color:#b8c5dc;font-size:10px;pointer-events:none}
+#toast{position:absolute;left:50%;top:75px;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:#101b30eF;border:1px solid #6d7e9d;color:#fff;font-weight:900;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.overlay{position:absolute;inset:0;z-index:5;display:none;place-items:center;padding:14px;background:#070b14df;backdrop-filter:blur(5px)}
+.panel{width:min(760px,96%);max-height:96%;overflow:auto;border:1px solid #536788;border-radius:18px;padding:clamp(15px,2.4vw,26px);background:linear-gradient(145deg,#202d48,#111a2b 72%);box-shadow:0 20px 65px #000b;text-align:center}
+h1{font-size:clamp(27px,4.8vw,48px);line-height:1.05;letter-spacing:2px;margin:0 0 8px;color:#a5f3fc;text-shadow:0 0 22px #67e8f955}
+h2{font-size:clamp(21px,3.5vw,32px);margin:0 0 5px;color:#f8fafc}p{color:#cbd5e1;line-height:1.55;margin:8px 0 14px;font-size:clamp(12px,1.5vw,15px)}
+.sub{color:#8fa3c4;font-size:11px;letter-spacing:1px;font-weight:900;text-transform:uppercase}
+button{font:inherit;cursor:pointer;border:1px solid #778bab;border-radius:11px;background:linear-gradient(135deg,#67e8f9,#a5b4fc);color:#101827;font-weight:950;padding:11px 17px;transition:filter .15s,transform .15s}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}button:disabled{opacity:.35;cursor:not-allowed;filter:grayscale(.5);transform:none}
+.primary{min-width:170px;margin-top:10px}.quiet{background:#25334d;color:#e6edf9;border-color:#4b5f7f}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.shopcards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:7px;min-height:142px;padding:13px 10px;background:linear-gradient(155deg,#2c3d5d,#1a2941);color:#f8fafc;border:1px solid #53698d;border-radius:13px}
+.card .emoji{font-size:27px;line-height:1.2}.card b{font-size:14px;color:#a5f3fc}.card small{font-size:11px;line-height:1.45;color:#c5d0e3;font-weight:600}.card .cost{color:#fcd34d;font-size:11px;font-weight:950;margin-top:auto}
+.chargrid .card{min-height:165px}.inventory{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:8px 0 13px}.slot{padding:6px 9px;border:1px solid #475b7e;border-radius:8px;background:#101a2c;font-size:11px;color:#dbeafe}
+.rowbuttons{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.note{font-size:10px;color:#8fa2bf;margin-top:10px}
+#mobile{display:none;position:absolute;inset:auto 12px 12px;justify-content:space-between;align-items:end;pointer-events:none}.pad{display:grid;grid-template:repeat(3,38px)/repeat(3,38px);gap:3px;pointer-events:auto}.pad button{padding:0;margin:0;background:#172844df;color:white;border:1px solid #7890b8;border-radius:9px}.pad .blank{visibility:hidden}#dash{width:66px;height:66px;padding:0;border-radius:50%;pointer-events:auto;background:linear-gradient(145deg,#c4b5fd,#818cf8);border:2px solid #ddd6fe}
+@media(max-width:680px){body{padding:0}#shell{width:100%}.brand{padding:7px 10px;margin:0}#stage{border-radius:0;min-height:340px;max-height:88vh;aspect-ratio:4/5}.cards{grid-template-columns:1fr}.shopcards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-height:88px;display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;justify-items:start;text-align:left;gap:3px 8px}.card .emoji{grid-row:1/3}.card .cost{grid-column:2}.chargrid .card{min-height:110px}#mobile{display:flex}#bottomhint{display:none}#bars{top:52px}#toast{top:86px}.panel{padding:14px 12px}.overlay{padding:7px}}
+</style>
+</head>
+<body>
+<div id="shell">
+  <div class="brand"><strong>UNKO ARENA / SURVIVORS</strong><span>ONE RUN. TWENTY WAVES.</span></div>
+  <main id="stage">
+    <canvas id="game" width="1000" height="625" aria-label="ゲーム画面"></canvas>
+    <div id="hud" style="display:none">
+      <div class="hudgroup">
+        <div class="chip">WAVE <em id="wave">1</em>/20</div>
+        <div class="chip">TIME <em id="time">35</em></div>
+        <div class="chip">LV <em id="level">1</em></div>
+      </div>
+      <div class="hudgroup">
+        <div class="chip">♥ <em id="hp">10/10</em></div>
+        <div class="chip">◈ <em id="coins">0</em></div>
+        <div class="chip">☠ <em id="kills">0</em></div>
+      </div>
+    </div>
+    <div id="bars" style="display:none">
+      <div class="barrow">HP<div class="bar"><div id="hpbar" class="fill hpfill"></div></div></div>
+      <div class="barrow">XP<div class="bar"><div id="xpbar" class="fill xpfill"></div></div></div>
+    </div>
+    <div id="bottomhint">WASD / 矢印: 移動　 SPACE: ダッシュ　 P: 一時停止</div>
+    <div id="toast"></div>
+
+    <section class="overlay" id="start" style="display:grid">
+      <div class="panel">
+        <div class="sub">Arena survival roguelite</div>
+        <h1>UNKO ARENA</h1>
+        <p><b>20ウェーブを生き残れ。</b><br>敵を倒して素材と経験値を集め、レベルアップで能力を選択。ショップでは武器を買い、同じ武器を合成して強くしよう！</p>
+        <div class="sub">CHARACTER SELECT</div>
+        <div class="cards chargrid">
+          <button class="card charpick" data-char="balanced"><span class="emoji">🥔</span><b>ノーマルポテト</b><small>攻守のバランス型。最大HP 10 / 移動速度 標準</small></button>
+          <button class="card charpick" data-char="swift"><span class="emoji">⚡</span><b>スピードポテト</b><small>移動速度 +25%。最大HP 8。走り回って戦う！</small></button>
+          <button class="card charpick" data-char="tank"><span class="emoji">🛡️</span><b>タンクポテト</b><small>最大HP 16。移動速度 -15%。耐えて押し切る！</small></button>
+        </div>
+        <p class="note">攻撃は自動。敵に近づきすぎないように移動しよう。スマホは画面下のパッドで操作できるよ。</p>
+      </div>
+    </section>
+
+    <section class="overlay" id="levelup">
+      <div class="panel"><div class="sub">LEVEL UP</div><h2>強化をひとつ選ぼう！</h2><p>選んだ能力はこのランのあいだ有効。</p><div class="cards" id="upgradecards"></div></div>
+    </section>
+
+    <section class="overlay" id="shop">
+      <div class="panel">
+        <div class="sub">INTERMISSION</div><h2>ショップタイム 🛒</h2>
+        <p>ウェーブクリア！ 武器やアイテムを買って次に備えよう。<br>所持スクラップ：<b style="color:#fcd34d" id="shopcoins">0</b>　/　武器スロット <b id="slotcount">1/6</b></p>
+        <div class="sub">YOUR WEAPONS</div><div class="inventory" id="inventory"></div>
+        <div class="sub">WEAPONS & ITEMS</div><div class="cards shopcards" id="shopcards"></div>
+        <div class="rowbuttons"><button class="quiet" id="reroll">品ぞろえ更新 (4)</button><button class="primary" id="nextwave">次のウェーブへ →</button></div>
+        <div class="note">同じ武器を買うとレベルアップ（最大Lv4）。武器は6枠まで装備可能。</div>
+      </div>
+    </section>
+
+    <section class="overlay" id="pause">
+      <div class="panel"><div class="sub">PAUSED</div><h2>一時停止中</h2><p>ちょっと休憩。</p><button class="primary" id="resume">ゲームに戻る</button></div>
+    </section>
+
+    <section class="overlay" id="result">
+      <div class="panel"><div class="sub">RUN RESULT</div><h1 id="resulttitle">GAME OVER</h1><h2 id="resultsubtitle"></h2><p id="resulttext"></p><button class="primary" id="again">もう一度プレイ</button></div>
+    </section>
+
+    <div id="mobile">
+      <div class="pad">
+        <span class="blank"></span><button data-dir="up">▲</button><span class="blank"></span>
+        <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
+        <span class="blank"></span><span class="blank"></span><span class="blank"></span>
+      </div>
+      <button id="dash">DASH</button>
+    </div>
+  </main>
+</div>
 <script>
-(()=>{
-const cv=document.getElementById('cv'),g=cv.getContext('2d'),W=960,H=540,$=id=>document.getElementById(id);
-let mode='start',keys={},p={x:480,y:270,r:19,hp:10,maxHp:10,speed:230,damage:1,rate:.62,magnet:95,orbs:1},enemies=[],shots=[],loot=[],fx=[],elapsed=0,wave=1,spawnClock=0,shotClock=0,dashClock=0,level=1,xp=0,need=5,cash=0,kills=0,frame=0;
-const upgrades=[
-{name:'タフネス',desc:'最大HP +3、HPも回復',cost:5,apply(){p.maxHp+=3;p.hp=Math.min(p.maxHp,p.hp+3)}},
-{name:'すばやさ',desc:'移動速度 +12%',cost:5,apply(){p.speed*=1.12}},
-{name:'パワー',desc:'攻撃ダメージ +1',cost:7,apply(){p.damage++}},
-{name:'連射',desc:'攻撃間隔を短縮',cost:7,apply(){p.rate=Math.max(.18,p.rate*.78)}},
-{name:'磁石',desc:'素材を集める範囲 +45',cost:5,apply(){p.magnet+=45}},
-{name:'仲間オーブ',desc:'周囲を回る光 +1',cost:9,apply(){p.orbs=Math.min(6,p.orbs+1)}}
+(function(){
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+const $=id=>document.getElementById(id);
+const ui=['start','levelup','shop','pause','result'];
+const weaponBook={
+  pistol:{name:'ピストル',icon:'🔫',kind:'bullet',cost:0,damage:3,rate:.72,range:440,speed:570,shots:1,pierce:0,color:'#fde68a',desc:'標準的な単発弾。迷ったらこれ！'},
+  smg:{name:'サブマシンガン',icon:'💥',kind:'bullet',cost:18,damage:2,rate:.24,range:390,speed:620,shots:1,pierce:0,color:'#67e8f9',desc:'低威力だけど超高速連射。'},
+  shotgun:{name:'ショットガン',icon:'☄️',kind:'bullet',cost:24,damage:3,rate:1.15,range:330,speed:450,shots:5,spread:.34,pierce:0,color:'#fb923c',desc:'5発を扇状に発射。近距離で強い。'},
+  blade:{name:'ブレード',icon:'⚔️',kind:'melee',cost:22,damage:10,rate:1.05,range:92,speed:0,shots:1,pierce:0,color:'#c4b5fd',desc:'近くの敵を斬る近接武器。'},
+  wand:{name:'エナジーワンド',icon:'🪄',kind:'bullet',cost:28,damage:5,rate:.88,range:490,speed:420,shots:1,pierce:2,color:'#a78bfa',desc:'敵を貫通する魔法弾。'},
+  rocket:{name:'ロケットランチャー',icon:'🚀',kind:'rocket',cost:36,damage:13,rate:1.65,range:470,speed:340,shots:1,pierce:0,color:'#f472b6',desc:'着弾時に範囲ダメージ！'}
+};
+const itemBook=[
+  {id:'heart',name:'ハート容器',icon:'❤️',cost:22,desc:'最大HP +4、HPを4回復',apply:p=>{p.maxHp+=4;p.hp=Math.min(p.maxHp,p.hp+4)}},
+  {id:'boots',name:'ランニングシューズ',icon:'👟',cost:20,desc:'移動速度 +12%',apply:p=>p.speed*=1.12},
+  {id:'scope',name:'照準スコープ',icon:'🎯',cost:24,desc:'攻撃ダメージ +15%',apply:p=>p.damage*=1.15},
+  {id:'glove',name:'パワーグローブ',icon:'🥊',cost:25,desc:'攻撃速度 +12%',apply:p=>p.attackSpeed*=1.12},
+  {id:'magnet',name:'磁石',icon:'🧲',cost:18,desc:'経験値の回収範囲 +55',apply:p=>p.magnet+=55},
+  {id:'armor',name:'アーマー',icon:'🛡️',cost:28,desc:'被ダメージを20%軽減',apply:p=>p.armor=Math.min(.65,p.armor+.2)},
+  {id:'luck',name:'幸運のお守り',icon:'🍀',cost:26,desc:'敵の素材ドロップ率 +25%',apply:p=>p.luck+=.25},
+  {id:'regen',name:'再生装置',icon:'💚',cost:30,desc:'5秒ごとにHPを1回復',apply:p=>p.regen+=.2}
 ];
-function reset(){p={x:480,y:270,r:19,hp:10,maxHp:10,speed:230,damage:1,rate:.62,magnet:95,orbs:1};enemies=[];shots=[];loot=[];fx=[];elapsed=0;wave=1;spawnClock=.3;shotClock=.2;dashClock=0;level=1;xp=0;need=5;cash=0;kills=0;mode='play';['start','shop','end'].forEach(id=>$(id).style.display='none');hud()}
-function hud(){$('wave').textContent=wave;$('timer').textContent=Math.ceil(30-elapsed);$('hp').textContent=Math.max(0,p.hp);$('maxhp').textContent=p.maxHp;$('cash').textContent=cash;$('level').textContent=level;$('hpfill').style.width=Math.max(0,p.hp/p.maxHp*100)+'%';$('xpbar').style.width=xp/need*100+'%'}
-function burst(x,y,col,n=7){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*120;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.45,col})}}
-function spawn(){let a=Math.random()*Math.PI*2,r=330,x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;enemies.push({x:Math.max(-10,Math.min(W+10,x)),y:Math.max(-10,Math.min(H+10,y)),r:wave>3&&Math.random()<.22?21:14,hp:wave>3?3+Math.floor(wave/2):2+Math.floor(wave/3),speed:58+wave*7+(Math.random()*18),hit:0})}
-function closest(){let best=null,d0=1e9;for(let e of enemies){let d=Math.hypot(e.x-p.x,e.y-p.y);if(d<d0){best=e;d0=d}}return best}
-function update(dt){if(mode!=='play')return;elapsed+=dt;frame+=dt;dashClock-=dt;
-let dx=(keys.d||keys.D||keys.ArrowRight?1:0)-(keys.a||keys.A||keys.ArrowLeft?1:0),dy=(keys.s||keys.S||keys.ArrowDown?1:0)-(keys.w||keys.W||keys.ArrowUp?1:0),m=Math.hypot(dx,dy)||1;
-p.x=Math.max(p.r,Math.min(W-p.r,p.x+dx/m*p.speed*dt));p.y=Math.max(p.r,Math.min(H-p.r,p.y+dy/m*p.speed*dt));
-if(keys[' ']&&dashClock<=0&&(dx||dy)){p.x=Math.max(p.r,Math.min(W-p.r,p.x+dx/m*125));p.y=Math.max(p.r,Math.min(H-p.r,p.y+dy/m*125));dashClock=2;burst(p.x,p.y,'#a5f3fc',12);keys[' ']=false}
-spawnClock-=dt;if(spawnClock<=0){spawn();spawnClock=Math.max(.22,.82-wave*.08)}
-shotClock-=dt;if(shotClock<=0&&enemies.length){let e=closest(),a=Math.atan2(e.y-p.y,e.x-p.x);shots.push({x:p.x,y:p.y,vx:Math.cos(a)*470,vy:Math.sin(a)*470,life:1.6,hit:[]});shotClock=p.rate}
-for(let e of enemies){let a=Math.atan2(p.y-e.y,p.x-e.x),d=Math.hypot(p.x-e.x,p.y-e.y);e.x+=Math.cos(a)*e.speed*dt;e.y+=Math.sin(a)*e.speed*dt;e.hit=Math.max(0,e.hit-dt);if(d<e.r+p.r&&e.hit<=0){p.hp-=1;e.hit=.75;burst(p.x,p.y,'#fb7185',5);if(p.hp<=0){finish(false);return}}}
-for(let s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;for(let e of enemies){if(s.hit.includes(e)||Math.hypot(s.x-e.x,s.y-e.y)>e.r+5)continue;e.hp-=p.damage;s.hit.push(e);burst(s.x,s.y,'#fde68a',3);if(e.hp<=0){loot.push({x:e.x,y:e.y,r:7});kills++;cash+=1;burst(e.x,e.y,'#86efac',7)}break}}
-shots=shots.filter(s=>s.life>0&&s.x>-20&&s.x<W+20&&s.y>-20&&s.y<H+20);enemies=enemies.filter(e=>e.hp>0);
-for(let o of loot){let d=Math.hypot(p.x-o.x,p.y-o.y);if(d<p.magnet){let a=Math.atan2(p.y-o.y,p.x-o.x);o.x+=Math.cos(a)*210*dt;o.y+=Math.sin(a)*210*dt}if(d<24)o.got=true}loot=loot.filter(o=>!o.got);
-if(elapsed>=30){if(wave>=5){finish(true);return}openShop();return}
-for(let f of fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.t-=dt;f.vx*=.94;f.vy*=.94}fx=fx.filter(f=>f.t>0);hud()}
-function openShop(){mode='shop';$('shopcash').textContent=cash;let box=$('shopcards');box.innerHTML='';let pool=[...upgrades].sort(()=>Math.random()-.5).slice(0,4);pool.forEach(u=>{let b=document.createElement('button');b.className='card';b.innerHTML='<b>'+u.name+'　'+u.cost+'素材</b><small>'+u.desc+'</small>';b.disabled=cash<u.cost;b.onclick=()=>{if(cash>=u.cost){cash-=u.cost;u.apply();b.disabled=true;b.innerHTML='<b>購入済み ✓</b><small>'+u.name+'</small>';$('shopcash').textContent=cash}};box.appendChild(b)})$('shop').style.display='grid'}
-function finish(win){mode='end';$('endtitle').textContent=win?'CLEAR!!':'GAME OVER';$('endtext').textContent=win?'全5ウェーブ突破！ 撃破 '+kills+'体':'到達ウェーブ '+wave+' ／ 撃破 '+kills+'体';$('end').style.display='grid'}
-function draw(){g.clearRect(0,0,W,H);g.fillStyle='#111a2b';g.fillRect(0,0,W,H);g.strokeStyle='#243451';g.lineWidth=1;for(let x=0;x<W;x+=42){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<H;y+=42){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
-for(let o of loot){g.save();g.translate(o.x,o.y);g.rotate(Math.PI/4);g.fillStyle='#86efac';g.shadowColor='#86efac';g.shadowBlur=12;g.fillRect(-6,-6,12,12);g.restore()}
-for(let s of shots){g.beginPath();g.fillStyle='#fde68a';g.shadowColor='#fde68a';g.shadowBlur=12;g.arc(s.x,s.y,5,0,Math.PI*2);g.fill();g.shadowBlur=0}
-for(let e of enemies){g.beginPath();g.fillStyle='#f472b6';g.shadowColor='#fb7185';g.shadowBlur=12;g.arc(e.x,e.y,e.r,0,Math.PI*2);g.fill();g.shadowBlur=0;g.fillStyle='#421d3b';g.beginPath();g.arc(e.x-5,e.y-2,2.5,0,7);g.arc(e.x+5,e.y-2,2.5,0,7);g.fill();g.strokeStyle='#421d3b';g.lineWidth=2;g.beginPath();g.arc(e.x,e.y+4,4,0,Math.PI);g.stroke()}
-for(let i=0;i<p.orbs;i++){let a=frame*2+i*Math.PI*2/p.orbs,x=p.x+Math.cos(a)*43,y=p.y+Math.sin(a)*43;g.beginPath();g.fillStyle='#c4b5fd';g.shadowColor='#a78bfa';g.shadowBlur=14;g.arc(x,y,8,0,7);g.fill();g.shadowBlur=0}
-// clear, unmistakable player character: potato body, face, feet and label
-g.save();g.translate(p.x,p.y);g.fillStyle='#9a5b32';g.strokeStyle='#f6c28b';g.lineWidth=3;g.shadowColor='#f59e0b';g.shadowBlur=18;g.beginPath();g.ellipse(0,0,20,23,-.12,0,Math.PI*2);g.fill();g.stroke();g.shadowBlur=0;g.fillStyle='#fff7ed';g.beginPath();g.arc(-7,-3,5,0,7);g.arc(7,-3,5,0,7);g.fill();g.fillStyle='#1f2937';g.beginPath();g.arc(-6,-2,2,0,7);g.arc(8,-2,2,0,7);g.fill();g.strokeStyle='#422006';g.lineWidth=2;g.beginPath();g.arc(0,5,5,.15,Math.PI-.15);g.stroke();g.fillStyle='#7c3f1d';g.fillRect(-11,19,7,5);g.fillRect(5,19,7,5);g.restore();
-for(let f of fx){g.globalAlpha=Math.max(0,f.t*2);g.fillStyle=f.col;g.fillRect(f.x,f.y,4,4)}g.globalAlpha=1}
-let last=0;function loop(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
-window.addEventListener('keydown',e=>{keys[e.key]=true;if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key]=false);
-document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(v=>b.addEventListener(v,()=>keys[k]=false))});
-$('dash').addEventListener('pointerdown',e=>{e.preventDefault();keys[' ']=true});['pointerup','pointerleave','pointercancel'].forEach(v=>$('dash').addEventListener(v,()=>keys[' ']=false));
-$('startBtn').onclick=reset;$('retry').onclick=reset;$('next').onclick=()=>{wave++;elapsed=0;spawnClock=.25;mode='play';$('shop').style.display='none';hud()};
-requestAnimationFrame(loop);
+const upgradePool=[
+  {name:'筋力アップ',icon:'💪',desc:'攻撃ダメージ +12%',apply:p=>p.damage*=1.12},
+  {name:'身軽な体',icon:'🏃',desc:'移動速度 +10%',apply:p=>p.speed*=1.10},
+  {name:'頑丈な体',icon:'❤️',desc:'最大HP +3、HP +3',apply:p=>{p.maxHp+=3;p.hp=Math.min(p.maxHp,p.hp+3)}},
+  {name:'連射訓練',icon:'⚡',desc:'攻撃速度 +12%',apply:p=>p.attackSpeed*=1.12},
+  {name:'磁力強化',icon:'🧲',desc:'経験値回収範囲 +45',apply:p=>p.magnet+=45},
+  {name:'幸運',icon:'🍀',desc:'素材ドロップ率 +15%',apply:p=>p.luck+=.15},
+  {name:'回復力',icon:'💚',desc:'5秒ごとのHP回復 +0.15',apply:p=>p.regen+=.15},
+  {name:'防御力',icon:'🛡️',desc:'被ダメージを10%軽減',apply:p=>p.armor=Math.min(.65,p.armor+.1)},
+  {name:'俊足',icon:'👟',desc:'移動速度 +6%、回収範囲 +20',apply:p=>{p.speed*=1.06;p.magnet+=20}},
+  {name:'集中',icon:'🎯',desc:'攻撃ダメージ +7%、攻撃速度 +5%',apply:p=>{p.damage*=1.07;p.attackSpeed*=1.05}}
+];
+let state='start',keys={},player=null,enemies=[],bullets=[],enemyBullets=[],gems=[],particles=[],floaters=[],weapons=[],shopOffers=[],upgradeOptions=[];
+let wave=1,waveTime=35,spawnClock=0,gameClock=0,kills=0,coins=0,level=1,xp=0,xpNeed=8,lastTime=0,dashCd=0,hitFlash=0,regenClock=0,toastTimer=0,shake=0,eliteSpawned=false,bossDefeated=false,runChar='balanced';
+const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function hideAll(){ui.forEach(id=>$(id).style.display='none')}
+function show(id){hideAll();$(id).style.display='grid'}
+function notify(text){const el=$('toast');el.textContent=text;el.style.opacity='1';toastTimer=1.6}
+function makePlayer(type){
+ const stats={balanced:{hp:10,speed:225,armor:0},swift:{hp:8,speed:285,armor:0},tank:{hp:16,speed:190,armor:.1}}[type];
+ return {x:W/2,y:H/2,r:17,hp:stats.hp,maxHp:stats.hp,speed:stats.speed,damage:1,attackSpeed:1,magnet:105,armor:stats.armor,luck:0,regen:0,invuln:0,dash:0,dirX:0,dirY:0};
+}
+function startRun(type){
+ runChar=type;player=makePlayer(type);enemies=[];bullets=[];enemyBullets=[];gems=[];particles=[];floaters=[];weapons=[{id:'pistol',level:1,cd:.25}];
+ wave=1;waveTime=35;spawnClock=.45;gameClock=0;kills=0;coins=0;level=1;xp=0;xpNeed=8;dashCd=0;regenClock=0;eliteSpawned=false;bossDefeated=false;state='play';
+ $('hud').style.display='flex';$('bars').style.display='grid';hideAll();updateHud();notify('WAVE 1 START!');lastTime=performance.now();
+}
+function updateHud(){
+ $('wave').textContent=wave;$('time').textContent=Math.max(0,Math.ceil(waveTime));$('level').textContent=level;
+ $('hp').textContent=Math.ceil(player.hp)+'/'+player.maxHp;$('coins').textContent=coins;$('kills').textContent=kills;
+ $('hpbar').style.width=clamp(player.hp/player.maxHp*100,0,100)+'%';$('xpbar').style.width=clamp(xp/xpNeed*100,0,100)+'%';
+}
+function nearest(x,y,maxRange){
+ let best=null,bestD=maxRange||Infinity;
+ for(const e of enemies){const d=Math.hypot(e.x-x,e.y-y);if(d<bestD){bestD=d;best=e}}
+ return best;
+}
+function spawnEnemy(forceBoss){
+ const side=Math.floor(Math.random()*4),margin=28;let x,y;
+ if(side===0){x=rand(0,W);y=-margin}else if(side===1){x=W+margin;y=rand(0,H)}else if(side===2){x=rand(0,W);y=H+margin}else{x=-margin;y=rand(0,H)}
+ const boss=!!forceBoss||((wave%5===0)&&!eliteSpawned);
+ if(boss)eliteSpawned=true;
+ let type='normal';
+ if(boss)type='boss';else if(wave>=3&&Math.random()<.19)type='fast';else if(wave>=2&&Math.random()<.16)type='tank';else if(wave>=4&&Math.random()<.13)type='shooter';
+ const scale=1+(wave-1)*.19;
+ const data={
+  normal:{r:14,hp:7*scale,speed:72+wave*3,damage:1,value:1,color:'#fb7185'},
+  fast:{r:10,hp:4.5*scale,speed:132+wave*3,damage:1,value:1,color:'#fbbf24'},
+  tank:{r:21,hp:23*scale,speed:45+wave*2,damage:2,value:3,color:'#a78bfa'},
+  shooter:{r:15,hp:9*scale,speed:55+wave*2,damage:1,value:2,color:'#38bdf8'},
+  boss:{r:34,hp:210*scale,speed:48+wave,damage:3,value:14,color:'#e879f9'}
+ }[type];
+ enemies.push({x,y,type,r:data.r,hp:data.hp,maxHp:data.hp,speed:data.speed,damage:data.damage,value:data.value,color:data.color,attackCd:rand(.8,1.7),flash:0,boss});
+}
+function addBurst(x,y,color,count){
+ for(let i=0;i<count;i++){const a=rand(0,Math.PI*2),s=rand(35,190);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:rand(.18,.48),life:.48,color,size:rand(2,5)})}
+}
+function damageEnemy(e,amount){
+ if(!e||e.hp<=0)return;e.hp-=amount;e.flash=.09;
+ if(e.hp<=0){
+  kills++;addBurst(e.x,e.y,e.color,e.boss?24:9);
+  const drop=e.value+(Math.random()<player.luck?.25:0);
+  gems.push({x:e.x,y:e.y,value:e.boss?12:1+Math.floor(Math.random()*2),coin:drop, r:e.boss?8:6,kind:'xp'});
+  if(Math.random()<.28+player.luck)gems.push({x:e.x+rand(-8,8),y:e.y+rand(-8,8),value:0,coin:1,r:5,kind:'coin'});
+  if(e.boss){bossDefeated=true;coins+=8;notify('ELITE DOWN! +8 SCRAP')}
+ }
+}
+function fireWeapon(w){
+ const def=weaponBook[w.id],target=nearest(player.x,player.y,def.range);
+ if(!target)return;
+ const levelBonus=1+(w.level-1)*.42,damage=def.damage*levelBonus*player.damage;
+ const rate=def.rate/Math.max(.35,player.attackSpeed)/(1+(w.level-1)*.06);
+ if(def.kind==='melee'){
+  const a=Math.atan2(target.y-player.y,target.x-player.x);addBurst(player.x+Math.cos(a)*42,player.y+Math.sin(a)*42,def.color,8);
+  for(const e of enemies){if(Math.hypot(e.x-player.x,e.y-player.y)<def.range+e.r)damageEnemy(e,damage)}
+  w.cd=rate;return;
+ }
+ const base=Math.atan2(target.y-player.y,target.x-player.x);
+ for(let i=0;i<def.shots;i++){
+  const spread=(i-(def.shots-1)/2)*(def.spread||0),a=base+spread;
+  bullets.push({x:player.x+Math.cos(a)*19,y:player.y+Math.sin(a)*19,vx:Math.cos(a)*def.speed,vy:Math.sin(a)*def.speed,damage,life:1.35,range:0,pierce:def.pierce+(w.level>=3?1:0),hit:[],color:def.color,r:def.kind==='rocket'?7:4,rocket:def.kind==='rocket'});
+ }
+ w.cd=rate;
+}
+function takeDamage(amount){
+ if(player.invuln>0)return;
+ const real=Math.max(1,Math.ceil(amount*(1-player.armor)));player.hp-=real;player.invuln=.62;hitFlash=.2;shake=7;addBurst(player.x,player.y,'#fb7185',10);floatText(player.x,player.y-25,'-'+real,'#fb7185');
+ if(player.hp<=0)endRun(false);
+}
+function floatText(x,y,text,color){floaters.push({x,y,text,color,t:.8})}
+function gainXp(n){
+ xp+=n;
+ while(xp>=xpNeed&&state==='play'){xp-=xpNeed;level++;xpNeed=Math.ceil(xpNeed*1.23+3);openLevelUp()}
+}
+function openLevelUp(){
+ state='levelup';const pool=[...upgradePool].sort(()=>Math.random()-.5);upgradeOptions=pool.slice(0,3);
+ const box=$('upgradecards');box.innerHTML='';
+ upgradeOptions.forEach((u,i)=>{const b=document.createElement('button');b.className='card';b.innerHTML='<span class="emoji">'+u.icon+'</span><b>'+u.name+'</b><small>'+u.desc+'</small><span class="cost">選択する</span>';b.onclick=()=>{u.apply(player);addBurst(player.x,player.y,'#67e8f9',18);state='play';hideAll();notify(u.name+' を獲得！');updateHud();if(xp>=xpNeed)gainXp(0)};box.appendChild(b)});
+ $('levelup').style.display='grid';updateHud();
+}
+function openShop(){
+ state='shop';coins+=5+Math.floor(wave*.7);$('shopcoins').textContent=coins;
+ renderInventory();rollShop();$('shop').style.display='grid';updateHud();
+}
+function renderInventory(){
+ const box=$('inventory');box.innerHTML='';
+ weapons.forEach(w=>{const d=weaponBook[w.id],s=document.createElement('span');s.className='slot';s.textContent=d.icon+' '+d.name+' Lv.'+w.level;box.appendChild(s)});
+ $('slotcount').textContent=weapons.length+'/6';if(!weapons.length)box.textContent='武器なし';
+}
+function rollShop(){
+ const box=$('shopcards');box.innerHTML='';shopOffers=[];
+ const weaponKeys=Object.keys(weaponBook).filter(k=>k!=='pistol');
+ const choices=[];
+ for(let i=0;i<3;i++)choices.push({type:'weapon',id:weaponKeys[Math.floor(Math.random()*weaponKeys.length)]});
+ const itemChoices=[...itemBook].sort(()=>Math.random()-.5).slice(0,2);
+ itemChoices.forEach(it=>choices.push({type:'item',id:it.id}));
+ shopOffers=choices;
+ choices.forEach((offer)=>{
+  let data,owned=null;
+  if(offer.type==='weapon'){data=weaponBook[offer.id];owned=weapons.find(w=>w.id===offer.id)}
+  else data=itemBook.find(it=>it.id===offer.id);
+  let price=data.cost+(offer.type==='weapon'&&owned?Math.max(0,(owned.level-1)*8):0);
+  const b=document.createElement('button');b.className='card';
+  let status=offer.type==='weapon'?(owned?'所持中：購入でLv.'+(owned.level+1):'武器スロットを使用'):'パッシブ強化';
+  b.innerHTML='<span class="emoji">'+data.icon+'</span><b>'+data.name+(owned?' Lv.'+owned.level:'')+'</b><small>'+data.desc+'<br>'+status+'</small><span class="cost">◈ '+price+'</span>';
+  const canBuy=coins>=price&&(offer.type!=='weapon'||owned||weapons.length<6)&&!(owned&&owned.level>=4);
+  b.disabled=!canBuy;
+  b.onclick=()=>{
+   if(coins<price)return;
+   coins-=price;
+   if(offer.type==='weapon'){
+    const existing=weapons.find(w=>w.id===offer.id);
+    if(existing){if(existing.level>=4)return;existing.level++;notify(data.name+' が Lv.'+existing.level+' に！')}
+    else{weapons.push({id:offer.id,level:1,cd:.3});notify(data.name+' を装備！')}
+   }else{data.apply(player);notify(data.name+' を購入！')}
+   $('shopcoins').textContent=coins;renderInventory();rollShop();
+  };
+  box.appendChild(b);
+ });
+ $('shopcoins').textContent=coins;$('reroll').disabled=coins<4;
+}
+function nextWave(){
+ wave++;
+ if(wave>20){endRun(true);return}
+ waveTime=35;spawnClock=.4;eliteSpawned=false;bossDefeated=false;
+ enemies=[];bullets=[];enemyBullets=[];state='play';hideAll();notify('WAVE '+wave+' START!');
+ if(wave%5===0)notify('WARNING: ELITE APPROACHING!');
+ updateHud();
+}
+function endRun(win){
+ state='result';show('result');$('hud').style.display='none';$('bars').style.display='none';
+ $('resulttitle').textContent=win?'ARENA CLEARED!':'GAME OVER';
+ $('resultsubtitle').textContent='到達ウェーブ '+wave+'　/　撃破 '+kills+' 体';
+ $('resulttext').textContent=win?'全20ウェーブを突破！ 最後まで生き残った！':'今回のランはここまで。集めた素材と強化を活かして、もう一度挑戦しよう。';
+}
+function update(dt){
+ if(state!=='play')return;
+ gameClock+=dt;waveTime-=dt;dashCd=Math.max(0,dashCd-dt);player.invuln=Math.max(0,player.invuln-dt);hitFlash=Math.max(0,hitFlash-dt);shake=Math.max(0,shake-dt*24);
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').style.opacity='0'}
+ let dx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0),dy=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0);
+ const mag=Math.hypot(dx,dy)||1;if(dx||dy){dx/=mag;dy/=mag;player.dirX=dx;player.dirY=dy}
+ if(keys[' ']&&dashCd<=0&&(dx||dy)){player.x=clamp(player.x+dx*125,player.r,W-player.r);player.y=clamp(player.y+dy*125,player.r,H-player.r);dashCd=2.2;player.invuln=Math.max(player.invuln,.22);addBurst(player.x,player.y,'#67e8f9',15);keys[' ']=false}
+ player.x=clamp(player.x+dx*player.speed*dt,player.r,W-player.r);player.y=clamp(player.y+dy*player.speed*dt,player.r,H-player.r);
+ regenClock+=dt;if(regenClock>=5){regenClock-=5;player.hp=Math.min(player.maxHp,player.hp+player.regen)}
+ spawnClock-=dt;
+ const spawnRate=Math.max(.22,.77-wave*.022);
+ if(spawnClock<=0){spawnEnemy(false);spawnClock=spawnRate}
+ if(wave%5===0&&!eliteSpawned&&waveTime<31)spawnEnemy(true);
+ for(const w of weapons){w.cd-=dt;if(w.cd<=0)fireWeapon(w)}
+ for(const e of enemies){
+  const a=Math.atan2(player.y-e.y,player.x-e.x),d=Math.hypot(player.x-e.x,player.y-e.y);
+  if(e.type==='shooter'&&d<285){e.x-=Math.cos(a)*e.speed*.45*dt;e.y-=Math.sin(a)*e.speed*.45*dt;e.attackCd-=dt;if(e.attackCd<=0){const aa=a+Math.PI;enemyBullets.push({x:e.x,y:e.y,vx:Math.cos(aa)*220,vy:Math.sin(aa)*220,life:2,r:5,damage:1});e.attackCd=1.8}}
+  else{e.x+=Math.cos(a)*e.speed*dt;e.y+=Math.sin(a)*e.speed*dt}
+  if(d<e.r+player.r)takeDamage(e.damage);
+  e.flash=Math.max(0,e.flash-dt);
+ }
+ for(const b of bullets){
+  b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+  for(const e of enemies){if(e.hp<=0||b.hit.includes(e))continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){
+   b.hit.push(e);damageEnemy(e,b.damage);
+   if(b.rocket){for(const other of enemies)if(Math.hypot(other.x-b.x,other.y-b.y)<68)damageEnemy(other,b.damage*.65);addBurst(b.x,b.y,b.color,17);b.life=0;break}
+   if(b.pierce>0)b.pierce--;else{b.life=0;break}
+  }}
+ }
+ bullets=bullets.filter(b=>b.life>0&&b.x>-50&&b.x<W+50&&b.y>-50&&b.y<H+50);
+ for(const b of enemyBullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(Math.hypot(b.x-player.x,b.y-player.y)<player.r+b.r){takeDamage(b.damage);b.life=0}}
+ enemyBullets=enemyBullets.filter(b=>b.life>0&&b.x>-20&&b.x<W+20&&b.y>-20&&b.y<H+20);
+ for(const g of gems){const d=Math.hypot(player.x-g.x,player.y-g.y);if(d<player.magnet){const a=Math.atan2(player.y-g.y,player.x-g.x),speed=235+(player.magnet-d)*1.3;g.x+=Math.cos(a)*speed*dt;g.y+=Math.sin(a)*speed*dt}
+  if(d<player.r+g.r+4){if(g.kind==='xp')gainXp(g.value);coins+=g.coin;g.got=true;addBurst(g.x,g.y,g.kind==='coin'?'#fbbf24':'#67e8f9',4)}
+ }
+ gems=gems.filter(g=>!g.got);
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;p.vx*=.96;p.vy*=.96}
+ particles=particles.filter(p=>p.t>0);
+ for(const f of floaters){f.y-=28*dt;f.t-=dt}floaters=floaters.filter(f=>f.t>0);
+ enemies=enemies.filter(e=>e.hp>0);
+ if(waveTime<=0){
+  if(wave>=20){if(bossDefeated||!enemies.some(e=>e.boss))endRun(true);else{waveTime=1;notify('ボスを倒せ！')}}
+  else openShop();
+ }
+ updateHud();
+}
+function draw(){
+ ctx.save();if(shake>0)ctx.translate(rand(-shake,shake),rand(-shake,shake));
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#101a2c';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#1d2b43';ctx.lineWidth=1;
+ for(let x=0;x<W;x+=44){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+ for(let y=0;y<H;y+=44){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ // arena edge
+ ctx.strokeStyle='#354966';ctx.lineWidth=5;ctx.strokeRect(3,3,W-6,H-6);
+ for(const g of gems){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(Math.PI/4);ctx.fillStyle=g.kind==='coin'?'#fbbf24':'#67e8f9';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=13;ctx.fillRect(-g.r/2,-g.r/2,g.r,g.r);ctx.restore()}
+ for(const b of bullets){ctx.beginPath();ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=12;ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
+ for(const b of enemyBullets){ctx.beginPath();ctx.fillStyle='#fb7185';ctx.shadowColor='#fb7185';ctx.shadowBlur=10;ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
+ for(const e of enemies){
+  ctx.save();ctx.translate(e.x,e.y);ctx.fillStyle=e.flash>0?'#fff':e.color;ctx.shadowColor=e.color;ctx.shadowBlur=e.boss?24:10;
+  ctx.beginPath();ctx.arc(0,0,e.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle='#21152a';ctx.beginPath();ctx.arc(-e.r*.34,-e.r*.12,Math.max(2,e.r*.12),0,7);ctx.arc(e.r*.34,-e.r*.12,Math.max(2,e.r*.12),0,7);ctx.fill();
+  if(e.boss){ctx.strokeStyle='#f5d0fe';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,e.r+5,0,Math.PI*2);ctx.stroke()}
+  ctx.restore();
+  if(e.hp<e.maxHp||e.boss){ctx.fillStyle='#263247';ctx.fillRect(e.x-e.r,e.y-e.r-10,e.r*2,4);ctx.fillStyle=e.boss?'#e879f9':'#fb7185';ctx.fillRect(e.x-e.r,e.y-e.r-10,e.r*2*clamp(e.hp/e.maxHp,0,1),4)}
+ }
+ if(player){
+  // orbit indicator shows collected weapon count
+  weapons.forEach((w,i)=>{const a=gameClock*1.1+i*Math.PI*2/weapons.length,rad=36+(w.level-1)*3;ctx.beginPath();ctx.fillStyle=weaponBook[w.id].color;ctx.globalAlpha=.72;ctx.arc(player.x+Math.cos(a)*rad,player.y+Math.sin(a)*rad,4+w.level,0,7);ctx.fill();ctx.globalAlpha=1});
+  ctx.save();ctx.translate(player.x,player.y);
+  if(player.invuln>0&&Math.floor(gameClock*18)%2===0)ctx.globalAlpha=.48;
+  ctx.shadowColor='#f59e0b';ctx.shadowBlur=hitFlash>0?24:14;ctx.fillStyle='#a66a3f';ctx.strokeStyle='#f6c28b';ctx.lineWidth=3;
+  ctx.beginPath();ctx.ellipse(0,0,18,22,-.1,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+  ctx.fillStyle='#fff7ed';ctx.beginPath();ctx.arc(-6,-3,5,0,7);ctx.arc(7,-3,5,0,7);ctx.fill();
+  ctx.fillStyle='#1f2937';ctx.beginPath();ctx.arc(-5,-2,2,0,7);ctx.arc(8,-2,2,0,7);ctx.fill();
+  ctx.strokeStyle='#422006';ctx.lineWidth=2;ctx.beginPath();ctx.arc(1,5,4,.15,Math.PI-.15);ctx.stroke();
+  ctx.fillStyle='#7c3f1d';ctx.fillRect(-10,19,7,5);ctx.fillRect(5,19,7,5);ctx.restore();
+ }
+ for(const p of particles){ctx.globalAlpha=clamp(p.t/p.life,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size)}ctx.globalAlpha=1;
+ for(const f of floaters){ctx.globalAlpha=clamp(f.t/.8,0,1);ctx.fillStyle=f.color;ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText(f.text,f.x,f.y)}ctx.globalAlpha=1;
+ if(state==='play'&&wave%5===0&&waveTime>29){ctx.fillStyle='#f0abfc';ctx.font='900 13px system-ui';ctx.textAlign='center';ctx.fillText('ELITE WAVE',W/2,92)}
+ ctx.restore();
+}
+function loop(t){const dt=Math.min(.04,(t-lastTime)/1000||0);lastTime=t;update(dt);draw();requestAnimationFrame(loop)}
+window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key.toLowerCase()]=true;if(e.key==='Escape'||e.key.toLowerCase()==='p'){if(state==='play'){state='pause';show('pause')}else if(state==='pause'){state='play';hideAll()}}});
+window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+document.querySelectorAll('[data-dir]').forEach(b=>{const key={up:'arrowup',down:'arrowdown',left:'arrowleft',right:'arrowright'}[b.dataset.dir];b.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[key]=false))});
+$('dash').addEventListener('pointerdown',e=>{e.preventDefault();keys[' ']=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>$('dash').addEventListener(ev,()=>keys[' ']=false));
+document.querySelectorAll('.charpick').forEach(b=>b.addEventListener('click',()=>startRun(b.dataset.char)));
+$('nextwave').onclick=nextWave;
+$('reroll').onclick=()=>{if(coins>=4){coins-=4;rollShop();notify('品ぞろえを更新！')}};
+$('resume').onclick=()=>{state='play';hideAll()};
+$('again').onclick=()=>{state='start';$('hud').style.display='none';$('bars').style.display='none';show('start')};
+$('again').addEventListener('click',()=>{$('start').style.display='grid'});
+requestAnimationFrame(t=>{lastTime=t;requestAnimationFrame(loop)});
 })();
-</script></body></html>
+</script>
+</body>
+</html>
