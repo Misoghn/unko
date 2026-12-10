@@ -303,13 +303,13 @@ const cv=document.getElementById('cv'),g=cv.getContext('2d'),W=cv.width,H=cv.hei
 const $=id=>document.getElementById(id);
 const WORLD={w:2200,h:1600};
 const weaponDefs={
- pistol:{name:'オートピストル',icon:'🔫',classes:['Gun','Precise'],kind:'shot',cost:0,damage:5,rate:.62,range:480,speed:690,count:1,spread:.05,pierce:0,color:'#ffe08a',radius:4,desc:'近い敵に弾丸を連射する基本武器。'},
- smg:{name:'マシンブラスター',icon:'💥',classes:['Gun','Rapid'],kind:'shot',cost:19,damage:3,rate:.22,range:420,speed:760,count:1,spread:.12,pierce:0,color:'#6ee7f2',radius:3,desc:'威力は低いが連射性能が高い。'},
- shotgun:{name:'ショットガン',icon:'☄️',classes:['Gun','Primitive'],kind:'shot',cost:25,damage:4,rate:1.05,range:330,speed:520,count:5,spread:.42,pierce:0,color:'#ffad68',radius:4,desc:'扇状に5発を発射。近距離で強力。'},
- blade:{name:'サイクロンブレード',icon:'⚔️',classes:['Melee','Blade'],kind:'melee',cost:23,damage:16,rate:.92,range:105,speed:0,count:1,spread:1.25,pierce:0,color:'#c4b5fd',radius:5,desc:'周囲の敵をまとめて斬りつける。'},
- arc:{name:'アークキャノン',icon:'⚡',classes:['Elemental','Ranged'],kind:'shot',cost:30,damage:8,rate:.86,range:560,speed:480,count:1,spread:0,pierce:3,color:'#8ce6ff',radius:6,desc:'敵を貫通するエネルギー弾。'},
- rocket:{name:'ロケットポッド',icon:'🚀',classes:['Explosive','Heavy'],kind:'rocket',cost:37,damage:17,rate:1.55,range:500,speed:390,count:1,spread:0,pierce:0,color:'#ff79b0',radius:7,desc:'命中地点で爆発し周囲も巻き込む。'},
- boomerang:{name:'ブーメラン',icon:'🪃',classes:['Primitive','Melee'],kind:'shot',cost:29,damage:10,rate:1.2,range:450,speed:370,count:2,spread:.26,pierce:2,color:'#9bf6b7',radius:6,desc:'敵を貫きながら戻ってくる特殊弾。'}
+ pistol:{name:'オートピストル',icon:'🔫',classes:['Gun','Precise'],kind:'shot',cost:0,damage:5,rate:.62,range:285,speed:690,count:1,spread:0,pierce:0,color:'#ffe08a',radius:4,desc:'近い敵に弾丸を連射する基本武器。'},
+ smg:{name:'マシンブラスター',icon:'💥',classes:['Gun','Rapid'],kind:'shot',cost:19,damage:3,rate:.22,range:255,speed:760,count:1,spread:0,pierce:0,color:'#6ee7f2',radius:3,desc:'威力は低いが連射性能が高い。'},
+ shotgun:{name:'ショットガン',icon:'☄️',classes:['Gun','Primitive'],kind:'shot',cost:25,damage:4,rate:1.05,range:190,speed:520,count:5,spread:0,pierce:0,color:'#ffad68',radius:4,desc:'扇状に5発を発射。近距離で強力。'},
+ blade:{name:'サイクロンブレード',icon:'⚔️',classes:['Melee','Blade'],kind:'melee',cost:23,damage:16,rate:.92,range:78,speed:0,count:1,spread:1.25,pierce:0,color:'#c4b5fd',radius:5,desc:'周囲の敵をまとめて斬りつける。'},
+ arc:{name:'アークキャノン',icon:'⚡',classes:['Elemental','Ranged'],kind:'shot',cost:30,damage:8,rate:.86,range:320,speed:480,count:1,spread:0,pierce:3,color:'#8ce6ff',radius:6,desc:'敵を貫通するエネルギー弾。'},
+ rocket:{name:'ロケットポッド',icon:'🚀',classes:['Explosive','Heavy'],kind:'rocket',cost:37,damage:17,rate:1.55,range:290,speed:390,count:1,spread:0,pierce:0,color:'#ff79b0',radius:7,desc:'命中地点で爆発し周囲も巻き込む。'},
+ boomerang:{name:'ブーメラン',icon:'🪃',classes:['Primitive','Melee'],kind:'shot',cost:29,damage:10,rate:1.2,range:260,speed:370,count:2,spread:0,pierce:2,color:'#9bf6b7',radius:6,desc:'敵を貫きながら戻ってくる特殊弾。'}
 };
 const itemDefs=[
  {id:'heart',name:'ハートタンク',icon:'❤️',cost:22,desc:'最大HP +5、HPを5回復',apply:p=>{p.maxHp+=5;p.hp=Math.min(p.maxHp,p.hp+5)}},
@@ -408,33 +408,43 @@ function killEnemy(e){
 function hurtEnemy(e,amount){
  if(!e||e.dead)return;e.hp-=amount;e.flash=.08;if(e.hp<=0)killEnemy(e);
 }
+function weaponMount(index,total){
+ const slot=Math.round(index*6/Math.max(1,total))%6;
+ const angle=-Math.PI/2+slot*Math.PI/3;
+ const radius=34;
+ return {x:player.x+Math.cos(angle)*radius,y:player.y+Math.sin(angle)*radius,slotAngle:angle,slot};
+}
+function closestUnhitTarget(x,y,range,hit){
+ let best=null,bestDistance=range;
+ for(const e of enemies){
+  if(e.dead||(hit&&hit.includes(e)))continue;
+  const d=Math.hypot(e.x-x,e.y-y);
+  if(d<bestDistance){best=e;bestDistance=d}
+ }
+ return best;
+}
 function shootFrom(w){
  const def=weaponDefs[w.id];
- const target=closestTarget(player.x,player.y,def.range+player.range);
- if(!target)return;
- const targetAngle=Math.atan2(target.y-player.y,target.x-player.x);
- // Each weapon owns a separate hand position and firing lane.
  const index=Math.max(0,weapons.indexOf(w)),total=Math.max(1,weapons.length);
- const side=index-(total-1)/2;
- const fan=side*.14;
- const angle=targetAngle+fan;
- const handX=player.x+Math.cos(targetAngle)*12-Math.sin(targetAngle)*side*7;
- const handY=player.y+Math.sin(targetAngle)*12+Math.cos(targetAngle)*side*7;
+ const mount=weaponMount(index,total);
+ const target=closestTarget(mount.x,mount.y,def.range+player.range);
+ if(!target)return;
+ const angle=Math.atan2(target.y-mount.y,target.x-mount.x);
  const muzzle=def.kind==='melee'?17:(w.id==='rocket'?35:w.id==='arc'?29:w.id==='shotgun'?29:w.id==='smg'?27:w.id==='boomerang'?19:24);
- const launchX=handX+Math.cos(angle)*muzzle;
- const launchY=handY+Math.sin(angle)*muzzle;
+ const launchX=mount.x+Math.cos(angle)*muzzle;
+ const launchY=mount.y+Math.sin(angle)*muzzle;
  const classDamage=def.kind==='melee'?player.meleeDamage:(w.id==='arc'?player.elementalDamage:player.rangedDamage);
  const power=player.power*(1+(w.level-1)*.34);
- w.aim=angle;w.side=side;w.muzzleFlash=def.kind==='melee'?0:.11;
+ w.aim=angle;w.mountSlot=mount.slot;w.mountX=mount.x;w.mountY=mount.y;w.muzzleFlash=def.kind==='melee'?0:.11;
  if(def.kind==='melee'){
-  // A blade is a true melee weapon: slash its own forward arc.
-  addFx(handX+Math.cos(angle)*22,handY+Math.sin(angle)*22,def.color,10);
+  addFx(mount.x+Math.cos(angle)*22,mount.y+Math.sin(angle)*22,def.color,10);
   for(const e of enemies){
    if(e.dead)continue;
-   const d=Math.hypot(e.x-player.x,e.y-player.y);
+   const d=Math.hypot(e.x-mount.x,e.y-mount.y);
    if(d<def.range+e.r){
-    const a=Math.atan2(e.y-player.y,e.x-player.x),diff=Math.atan2(Math.sin(a-angle),Math.cos(a-angle));
-    if(Math.abs(diff)<1.05){
+    const a=Math.atan2(e.y-mount.y,e.x-mount.x);
+    const diff=Math.atan2(Math.sin(a-angle),Math.cos(a-angle));
+    if(Math.abs(diff)<1.18){
      const crit=Math.random()<player.critChance/100?1.5:1;
      hurtEnemy(e,(def.damage+classDamage)*power*crit);
      if(Math.random()<player.lifesteal/100)player.hp=Math.min(player.maxHp,player.hp+1);
@@ -442,25 +452,24 @@ function shootFrom(w){
    }
   }
  }else{
+  // Multi-projectile weapons keep a single aim line: no fan/spread.
   for(let i=0;i<def.count;i++){
-   const pellet=(i-(def.count-1)/2)*(def.spread||0);
-   const a=angle+pellet;
-   // Spawn every weapon's projectile at its own muzzle, not on top of the player.
-   const sideKick=(i-(def.count-1)/2)*3;
-   const sx=launchX-Math.sin(a)*sideKick,sy=launchY+Math.cos(a)*sideKick;
+   const sideOffset=(i-(def.count-1)/2)*2.2;
+   const sx=launchX-Math.sin(angle)*sideOffset;
+   const sy=launchY+Math.cos(angle)*sideOffset;
    const critical=Math.random()<player.critChance/100?1.5:1;
    shots.push({
-    x:sx,y:sy,vx:Math.cos(a)*def.speed,vy:Math.sin(a)*def.speed,
-    damage:(def.damage+classDamage)*power*critical,
-    life:1.55+player.range/1000,range:0,
-    pierce:def.pierce+(w.level>=3?1:0),hit:[],color:def.color,r:def.radius,
-    rocket:def.kind==='rocket',returning:w.id==='boomerang',
+    x:sx,y:sy,vx:Math.cos(angle)*def.speed,vy:Math.sin(angle)*def.speed,
+    speed:def.speed,damage:(def.damage+classDamage)*power*critical,
+    life:3.5,travelled:0,maxTravel:def.range+player.range,
+    pierce:def.pierce+(w.level>=3?1:0),hit:[],target:target,homing:true,
+    color:def.color,r:def.radius,rocket:def.kind==='rocket',
+    returning:w.id==='boomerang',returningHome:false,
     owner:w.id,weaponSlot:index,origin:{x:player.x,y:player.y}
    });
   }
  }
  const delay=def.rate/Math.max(.35,player.fireRate*(1+player.attackSpeed/100))/(1+(w.level-1)*.045);
- // A slight per-slot phase prevents identical volleys from visually stacking.
  w.cd=delay;
 }
 function damagePlayer(amount){
@@ -693,18 +702,44 @@ function update(dt){
   e.flash=Math.max(0,e.flash-dt);
  }
  for(const b of shots){
-  if(b.returning&&b.life<.65){const a=Math.atan2(player.y-b.y,player.x-b.x);b.vx=Math.cos(a)*520;b.vy=Math.sin(a)*520}
-  b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
-  for(const e of enemies){if(e.dead||b.hit.includes(e))continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){
-   b.hit.push(e);hurtEnemy(e,b.damage);if(Math.random()<player.lifesteal/100)player.hp=Math.min(player.maxHp,player.hp+1);
-   if(b.rocket){
-    for(const other of enemies){if(!other.dead&&Math.hypot(other.x-b.x,other.y-b.y)<76+player.engineering*3)hurtEnemy(other,b.damage*.62)}
-    addFx(b.x,b.y,b.color,20);b.life=0;break;
+  if(b.returning&&b.life<.65)b.returningHome=true;
+  if(b.returningHome){
+   const homeAngle=Math.atan2(player.y-b.y,player.x-b.x);
+   b.vx=Math.cos(homeAngle)*520;b.vy=Math.sin(homeAngle)*520;
+   b.homing=false;
+  }else if(b.homing){
+   if(!b.target||b.target.dead||b.hit.includes(b.target)){
+    b.target=closestUnhitTarget(b.x,b.y,Math.max(260,(b.maxTravel||300)-b.travelled),b.hit);
    }
-   if(b.pierce>0)b.pierce--;else{b.life=0;break}
-  }}
+   if(b.target){
+    const aim=Math.atan2(b.target.y-b.y,b.target.x-b.x);
+    b.vx=Math.cos(aim)*b.speed;b.vy=Math.sin(aim)*b.speed;
+   }
+  }
+  const oldX=b.x,oldY=b.y;
+  b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+  b.travelled=(b.travelled||0)+Math.hypot(b.x-oldX,b.y-oldY);
+  for(const e of enemies){
+   if(e.dead||b.hit.includes(e))continue;
+   // Segment collision avoids fast homing rounds tunnelling through small enemies.
+   const sx=b.x-oldX,sy=b.y-oldY,len2=sx*sx+sy*sy;
+   const t=len2?clamp(((e.x-oldX)*sx+(e.y-oldY)*sy)/len2,0,1):0;
+   const px=oldX+sx*t,py=oldY+sy*t;
+   if(Math.hypot(e.x-px,e.y-py)<e.r+b.r){
+    b.hit.push(e);hurtEnemy(e,b.damage);
+    if(Math.random()<player.lifesteal/100)player.hp=Math.min(player.maxHp,player.hp+1);
+    if(b.rocket){
+     for(const other of enemies){if(!other.dead&&Math.hypot(other.x-b.x,other.y-b.y)<76+player.engineering*3)hurtEnemy(other,b.damage*.62)}
+     addFx(b.x,b.y,b.color,20);b.life=0;break;
+    }
+    if(b.pierce>0){
+     b.pierce--;b.target=null;
+    }else{b.life=0;break}
+   }
+  }
+  if(!b.returningHome&&b.travelled>=(b.maxTravel||Infinity))b.life=0;
  }
- shots=shots.filter(b=>b.life>0&&b.x>-100&&b.x<WORLD.w+100&&b.y>-100&&b.y<WORLD.h+100);
+ shots=shots.filter(b=>b.life>0&&b.x>-100&&b.x<WORLD.w+100&&b.y>-100&&b.y<H+100&&b.y<WORLD.h+100);
  for(const b of hostileShots){
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
   if(Math.hypot(player.x-b.x,player.y-b.y)<player.r+b.r){damagePlayer(1);b.life=0}
@@ -729,16 +764,15 @@ function update(dt){
  refreshHud();
 }
 function drawWeaponInHands(w,index,total,aim){
- const fan=(index-(total-1)/2)*.16;
- const angle=aim+fan;
- const side=index-(total-1)/2;
- const handX=player.x+Math.cos(aim)*12-Math.sin(aim)*side*7;
- const handY=player.y+Math.sin(aim)*12+Math.cos(aim)*side*7;
+ const mount=weaponMount(index,total);
+ const angle=w.aim==null?aim:w.aim;
+ const side=0;
+ const handX=mount.x,handY=mount.y;
  // Small arm and hand connect each weapon directly to the potato.
  g.save();
  g.strokeStyle='#70462f';g.lineWidth=6;g.lineCap='round';
  g.beginPath();
- g.moveTo(player.x+Math.cos(aim)*5-Math.sin(aim)*side*4,player.y+Math.sin(aim)*5+Math.cos(aim)*side*4);
+ g.moveTo(player.x+(mount.x-player.x)*.55,player.y+(mount.y-player.y)*.55);
  g.lineTo(handX,handY);g.stroke();
  g.fillStyle='#efbd8e';g.strokeStyle='#70462f';g.lineWidth=1.5;
  g.beginPath();g.arc(handX,handY,4.3,0,Math.PI*2);g.fill();g.stroke();
