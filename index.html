@@ -198,10 +198,10 @@ const itemDefs=[
  {id:'magnet',name:'スクラップ磁石',icon:'🧲',cost:18,desc:'経験値の回収範囲 +65',apply:p=>p.magnet+=65},
  {id:'armor',name:'強化アーマー',icon:'🛡️',cost:28,desc:'受けるダメージを15%軽減',apply:p=>p.armor=Math.min(.6,p.armor+.15)},
  {id:'luck',name:'ラッキーチャーム',icon:'🍀',cost:24,desc:'運 +15',apply:p=>p.luck+=15},
- {id:'regen',name:'ナノ修復器',icon:'💚',cost:31,desc:'5秒ごとにHPを1.2回復',apply:p=>p.regen+=1.2}
+ {id:'regen',name:'ナノ修復器',icon:'💚',cost:31,desc:'HP再生 +2',apply:p=>p.regen+=2}
 ];
 const upgradeDefs=[
- {id:'maxHp',name:'最大HP',icon:'❤️',unit:'',values:[3,6,9,12],apply:(p,v)=>{p.maxHp+=v;p.hp+=v}},
+ {id:'maxHp',name:'最大HP',icon:'❤️',unit:'',values:[3,6,9,12],apply:(p,v)=>p.maxHp+=v},
  {id:'regen',name:'HP再生',icon:'💚',unit:'',values:[2,3,4,5],apply:(p,v)=>p.regen+=v},
  {id:'lifesteal',name:'ライフスティール',icon:'🦷',unit:'%',values:[1,2,3,4],apply:(p,v)=>p.lifesteal+=v},
  {id:'damage',name:'ダメージ',icon:'💪',unit:'%',values:[5,8,12,16],apply:(p,v)=>p.power*=1+v/100},
@@ -236,7 +236,7 @@ function waveDuration(n){
 }
 function makePlayer(kind){
  const base={normal:{hp:12,speed:228,armor:0},runner:{hp:9,speed:285,armor:0},guardian:{hp:17,speed:195,armor:.12}}[kind];
- return {x:WORLD.w/2,y:WORLD.h/2,r:17,hp:base.hp,maxHp:base.hp,speed:base.speed,speedBonus:0,power:1,fireRate:1,attackSpeed:0,meleeDamage:0,rangedDamage:0,elementalDamage:0,critChance:0,range:0,engineering:0,dodge:0,lifesteal:0,harvesting:0,magnet:125,armor:base.armor,luck:0,regen:0,bonusScrap:0,invulnerable:0,faceX:1,faceY:0};
+ return {x:WORLD.w/2,y:WORLD.h/2,r:17,hp:base.hp,maxHp:base.hp,speed:base.speed,baseSpeed:base.speed,speedBonus:0,power:1,fireRate:1,attackSpeed:0,meleeDamage:0,rangedDamage:0,elementalDamage:0,critChance:0,range:0,engineering:0,dodge:0,lifesteal:0,harvesting:0,magnet:125,armor:base.armor,luck:0,regen:0,bonusScrap:0,invulnerable:0,faceX:1,faceY:0};
 }
 function begin(kind){
  player=makePlayer(kind);weapons=[{id:'pistol',level:1,cd:.2,angle:0}];
@@ -338,9 +338,9 @@ function renderStats(target){
   ['🎯','クリティカル',''+player.critChance+'%'],
   ['🔧','エンジニアリング','+'+player.engineering],
   ['🔭','射程','+'+player.range],
-  ['🛡️','アーマー',Math.round(player.armor/.06)+''],
+  ['🛡️','アーマー',Math.round(player.armor/.06)+' ('+Math.round(player.armor*100)+'%)'],
   ['🌀','回避',player.dodge+'%'],
-  ['👟','スピード','+'+player.speedBonus+'%'],
+  ['👟','スピード',(Math.round((player.speed/player.baseSpeed-1)*100)>=0?'+':'')+Math.round((player.speed/player.baseSpeed-1)*100)+'%'],
   ['🍀','運','+'+player.luck],
   ['🧰','収穫','+'+player.harvesting]
  ];
@@ -433,7 +433,7 @@ function update(dt){
  }
  player.x=clamp(player.x+dx*player.speed*dt,player.r,WORLD.w-player.r);
  player.y=clamp(player.y+dy*player.speed*dt,player.r,WORLD.h-player.r);
- regenTimer+=dt;if(regenTimer>=5){regenTimer-=5;player.hp=Math.min(player.maxHp,player.hp+player.regen)}
+ regenTimer+=dt;if(regenTimer>=5){regenTimer-=5;player.hp=Math.min(player.maxHp,player.hp+player.regen*.5)}
  if(timeLeft>0){
   spawnClock-=dt;
   if(spawnClock<=0){spawnEnemy(false);spawnClock=Math.max(.23,.76-wave*.019)}
@@ -457,7 +457,7 @@ function update(dt){
   for(const e of enemies){if(e.dead||b.hit.includes(e))continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){
    b.hit.push(e);hurtEnemy(e,b.damage);if(Math.random()<player.lifesteal/100)player.hp=Math.min(player.maxHp,player.hp+1);
    if(b.rocket){
-    for(const other of enemies){if(!other.dead&&Math.hypot(other.x-b.x,other.y-b.y)<76)hurtEnemy(other,b.damage*.62)}
+    for(const other of enemies){if(!other.dead&&Math.hypot(other.x-b.x,other.y-b.y)<76+player.engineering*3)hurtEnemy(other,b.damage*.62)}
     addFx(b.x,b.y,b.color,20);b.life=0;break;
    }
    if(b.pierce>0)b.pierce--;else{b.life=0;break}
@@ -638,7 +638,7 @@ $('dash').addEventListener('pointerdown',e=>{e.preventDefault();keys[' ']=true})
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('dash').addEventListener(ev,()=>keys[' ']=false));
 document.querySelectorAll('.char').forEach(b=>b.addEventListener('click',()=>begin(b.dataset.char)));
 $('nextWave').onclick=startWave;
-$('reroll').onclick=()=>{if(scrap>=5){scrap-=5;rollStock();refreshHud();say('品ぞろえを更新！')}};
+$('reroll').onclick=()=>{if(scrap>=5){scrap-=5;rollStock();renderStats('shopStats');refreshHud();say('品ぞろえを更新！')}};
 $('resume').onclick=()=>{state='play';hideScreens()};
 $('restart').onclick=()=>{state='menu';player=null;$('hud').style.display='none';$('bars').style.display='none';openScreen('menu')};
 requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame)});
