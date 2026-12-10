@@ -934,12 +934,16 @@ function draw(){
  if(state==='play'&&wave%5===0&&!bossSpawned&&timeLeft<35){g.fillStyle='#f0abfc';g.font='900 14px system-ui';g.textAlign='center';g.fillText('ELITE INCOMING',W/2,100)}
  g.restore();
 }
-function frame(now){const dt=Math.min(.04,(now-last)/1000||0);last=now;update(dt);draw();requestAnimationFrame(frame)}
+function frame(now){const dt=Math.min(.04,(now-last)/1000||0);last=now;update(dt);if(state!=='waveclear')draw();requestAnimationFrame(frame)}
 window.addEventListener('keydown',e=>{
  const key=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(key))e.preventDefault();
+ if(key==='p'||key==='escape'){
+  if(state==='play'){keys={};state='pause';openScreen('pause')}
+  else if(state==='pause'){state='play';hideScreens()}
+  return;
+ }
  if(state!=='play')return;
  keys[key]=true;
- if(key==='p'||key==='escape'){if(state==='play'){state='pause';openScreen('pause')}else if(state==='pause'){state='play';hideScreens()}}
 });
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 document.querySelectorAll('[data-key]').forEach(b=>{
