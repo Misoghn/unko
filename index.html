@@ -515,7 +515,7 @@ function mergeWeapons(index){
  const other=weapons.findIndex((candidate,i)=>i!==index&&candidate.id===w.id&&candidate.level===w.level);
  if(other<0)return;
  const oldLevel=w.level;w.level=Math.min(4,w.level+1);w.cd=Math.min(w.cd,.2);
- weapons.splice(other,1);showInventory();renderStats('shopStats');say(weaponDefs[w.id].name+' Lv.'+oldLevel+' ×2 → Lv.'+w.level);
+ weapons.splice(other,1);showInventory();renderStockCards();renderStats('shopStats');say(weaponDefs[w.id].name+' Lv.'+oldLevel+' ×2 → Lv.'+w.level);
 }
 function recycleWeapon(index){
  const w=weapons[index];if(!w)return;
