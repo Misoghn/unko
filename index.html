@@ -38,6 +38,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #tip{position:absolute;bottom:9px;left:11px;padding:5px 8px;border:1px solid #435571;border-radius:7px;background:#081222d9;color:#b5c4dd;font-size:10px;pointer-events:none}
 #toast{position:absolute;z-index:3;top:78px;left:50%;transform:translateX(-50%);padding:8px 13px;border:1px solid #7285a4;border-radius:9px;background:#0b1629ed;font-size:12px;font-weight:950;white-space:nowrap;opacity:0;transition:opacity .18s;pointer-events:none}
 .overlay{position:absolute;inset:0;z-index:5;display:none;place-items:center;padding:14px;background:#080d18e8;backdrop-filter:blur(5px)}
+.wave-clear-overlay{z-index:9;background:rgba(0,0,0,.34);backdrop-filter:none;pointer-events:all}
+.wave-clear-banner{width:min(560px,88%);padding:20px 26px 18px;text-align:center;background:rgba(24,24,24,.9);border:3px solid #d2d2d2;box-shadow:0 7px 0 #111,0 12px 34px #000b;transform:rotate(-1deg);animation:clear-pop .22s ease-out}
+.wave-clear-kicker{font-size:clamp(11px,1.6vw,16px);font-weight:1000;letter-spacing:5px;color:#a4df8a}
+.wave-clear-title{font-size:clamp(34px,6vw,65px);line-height:1.04;font-weight:1000;letter-spacing:2px;color:#fff;text-shadow:3px 4px 0 #111,-1px -1px #111}
+.wave-clear-sub{margin-top:9px;font-size:clamp(13px,2vw,20px);font-weight:900;color:#dedede}
+@keyframes clear-pop{from{opacity:0;transform:translateY(9px) rotate(-1deg) scale(.94)}to{opacity:1;transform:translateY(0) rotate(-1deg) scale(1)}}
 .panel{width:min(790px,97%);max-height:96%;overflow:auto;padding:clamp(15px,2.5vw,25px);border:1px solid #5d7192;border-radius:17px;background:linear-gradient(145deg,#22304b,#121c30 72%);box-shadow:0 24px 70px #000b;text-align:center}
 .decision-panel{width:min(1020px,98%);background:linear-gradient(145deg,#34445b,#1b293d 78%);border:2px solid #8b9cb2;text-align:left}
 .decision-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -238,10 +244,11 @@ button:disabled{opacity:.34;cursor:not-allowed;filter:grayscale(.5);transform:no
    </div>
   </section>
 
-  <section class="overlay" id="waveclear">
-   <div class="panel" style="background:#171717;border:2px solid #8c8c8c;border-radius:5px">
-    <div class="eyebrow">ARENA SURVIVAL</div><h1 style="color:#fff;text-shadow:2px 3px #111">WAVE CLEAR</h1>
-    <h2 id="waveClearLabel">WAVE 1 COMPLETE</h2><p>報酬を回収中...</p>
+  <section class="overlay wave-clear-overlay" id="waveclear">
+   <div class="wave-clear-banner">
+    <div class="wave-clear-kicker">SURVIVED</div>
+    <div class="wave-clear-title">WAVE CLEAR</div>
+    <div class="wave-clear-sub" id="waveClearLabel">WAVE 1 COMPLETE</div>
    </div>
   </section>
   <section class="overlay" id="levelup">
@@ -402,21 +409,58 @@ function hurtEnemy(e,amount){
  if(!e||e.dead)return;e.hp-=amount;e.flash=.08;if(e.hp<=0)killEnemy(e);
 }
 function shootFrom(w){
- const def=weaponDefs[w.id],target=closestTarget(player.x,player.y,def.range+player.range);
+ const def=weaponDefs[w.id];
+ const target=closestTarget(player.x,player.y,def.range+player.range);
  if(!target)return;
- const angle=Math.atan2(target.y-player.y,target.x-player.x);
+ const targetAngle=Math.atan2(target.y-player.y,target.x-player.x);
+ // Each weapon owns a separate hand position and firing lane.
+ const index=Math.max(0,weapons.indexOf(w)),total=Math.max(1,weapons.length);
+ const side=index-(total-1)/2;
+ const fan=side*.14;
+ const angle=targetAngle+fan;
+ const handX=player.x+Math.cos(targetAngle)*12-Math.sin(targetAngle)*side*7;
+ const handY=player.y+Math.sin(targetAngle)*12+Math.cos(targetAngle)*side*7;
+ const muzzle=def.kind==='melee'?17:(w.id==='rocket'?35:w.id==='arc'?29:w.id==='shotgun'?29:w.id==='smg'?27:w.id==='boomerang'?19:24);
+ const launchX=handX+Math.cos(angle)*muzzle;
+ const launchY=handY+Math.sin(angle)*muzzle;
  const classDamage=def.kind==='melee'?player.meleeDamage:(w.id==='arc'?player.elementalDamage:player.rangedDamage);
  const power=player.power*(1+(w.level-1)*.34);
+ w.aim=angle;w.side=side;w.muzzleFlash=def.kind==='melee'?0:.11;
  if(def.kind==='melee'){
-  addFx(player.x+Math.cos(angle)*42,player.y+Math.sin(angle)*42,def.color,10);
-  for(const e of enemies){if(!e.dead&&Math.hypot(e.x-player.x,e.y-player.y)<def.range+e.r){const a=Math.atan2(e.y-player.y,e.x-player.x);let diff=Math.atan2(Math.sin(a-angle),Math.cos(a-angle));if(Math.abs(diff)<1.05){const crit=Math.random()<player.critChance/100?1.5:1;hurtEnemy(e,(def.damage+classDamage)*power*crit);if(Math.random()<player.lifesteal/100)player.hp=Math.min(player.maxHp,player.hp+1)}}}
+  // A blade is a true melee weapon: slash its own forward arc.
+  addFx(handX+Math.cos(angle)*22,handY+Math.sin(angle)*22,def.color,10);
+  for(const e of enemies){
+   if(e.dead)continue;
+   const d=Math.hypot(e.x-player.x,e.y-player.y);
+   if(d<def.range+e.r){
+    const a=Math.atan2(e.y-player.y,e.x-player.x),diff=Math.atan2(Math.sin(a-angle),Math.cos(a-angle));
+    if(Math.abs(diff)<1.05){
+     const crit=Math.random()<player.critChance/100?1.5:1;
+     hurtEnemy(e,(def.damage+classDamage)*power*crit);
+     if(Math.random()<player.lifesteal/100)player.hp=Math.min(player.maxHp,player.hp+1);
+    }
+   }
+  }
  }else{
   for(let i=0;i<def.count;i++){
-   const offset=(i-(def.count-1)/2)*(def.spread||0),a=angle+offset;
-   shots.push({x:player.x+Math.cos(a)*22,y:player.y+Math.sin(a)*22,vx:Math.cos(a)*def.speed,vy:Math.sin(a)*def.speed,damage:(def.damage+classDamage)*power*(Math.random()<player.critChance/100?1.5:1),life:1.55+player.range/1000,range:0,pierce:def.pierce+(w.level>=3?1:0),hit:[],color:def.color,r:def.radius,rocket:def.kind==='rocket',returning:w.id==='boomerang',origin:{x:player.x,y:player.y}});
+   const pellet=(i-(def.count-1)/2)*(def.spread||0);
+   const a=angle+pellet;
+   // Spawn every weapon's projectile at its own muzzle, not on top of the player.
+   const sideKick=(i-(def.count-1)/2)*3;
+   const sx=launchX-Math.sin(a)*sideKick,sy=launchY+Math.cos(a)*sideKick;
+   const critical=Math.random()<player.critChance/100?1.5:1;
+   shots.push({
+    x:sx,y:sy,vx:Math.cos(a)*def.speed,vy:Math.sin(a)*def.speed,
+    damage:(def.damage+classDamage)*power*critical,
+    life:1.55+player.range/1000,range:0,
+    pierce:def.pierce+(w.level>=3?1:0),hit:[],color:def.color,r:def.radius,
+    rocket:def.kind==='rocket',returning:w.id==='boomerang',
+    owner:w.id,weaponSlot:index,origin:{x:player.x,y:player.y}
+   });
   }
  }
  const delay=def.rate/Math.max(.35,player.fireRate*(1+player.attackSpeed/100))/(1+(w.level-1)*.045);
+ // A slight per-slot phase prevents identical volleys from visually stacking.
  w.cd=delay;
 }
 function damagePlayer(amount){
@@ -541,7 +585,7 @@ function chooseWeapon(excluded){
 }
 function finishWave(){
  if(state!=='play'||waveTransitioned)return;
- waveTransitioned=true;state='waveclear';waveClearTimer=1.5;
+ waveTransitioned=true;state='waveclear';waveClearTimer=1.5;keys={};
  $('waveClearLabel').textContent='WAVE '+wave+' COMPLETE';openScreen('waveclear');
 }
 function prepareShop(){
@@ -570,7 +614,7 @@ function renderStockCards(){
   buy.onclick=()=>{
    if(entry.sold||scrap<price||(isWeapon&&weapons.length>=6))return;
    scrap-=price;entry.sold=true;
-   if(isWeapon){weapons.push({id:entry.id,level:1,cd:.25,angle:0});showInventory();say(def.name+' を装備！ ('+weapons.length+'/6)')}
+   if(isWeapon){weapons.push({id:entry.id,level:1,cd:.18+weapons.length*.115,angle:0,muzzleFlash:0});showInventory();say(def.name+' を装備！ ('+weapons.length+'/6)')}
    else{def.apply(player);itemsOwned.push({id:entry.id});showInventory();say(def.name+' を購入！')}
    $('shopScrap').textContent=scrap;refreshHud();renderStockCards();renderStats('shopStats');
   };
@@ -636,7 +680,7 @@ function update(dt){
   if(spawnClock<=0){spawnEnemy(false);spawnClock=Math.max(.23,.76-wave*.019)}
   if(wave%5===0&&!bossSpawned&&timeLeft<waveDuration(wave)-2){bossSpawned=true;spawnEnemy(true);say('ELITE APPROACHING!')}
  }
- for(const w of weapons){w.cd-=dt;if(w.cd<=0)shootFrom(w)}
+ for(const w of weapons){w.cd-=dt;w.muzzleFlash=Math.max(0,(w.muzzleFlash||0)-dt);if(w.cd<=0)shootFrom(w)}
  for(const e of enemies){
   if(e.dead)continue;
   const dxp=player.x-e.x,dyp=player.y-e.y,d=Math.hypot(dxp,dyp)||1,a=Math.atan2(dyp,dxp);
@@ -698,7 +742,7 @@ function drawWeaponInHands(w,index,total,aim){
  g.lineTo(handX,handY);g.stroke();
  g.fillStyle='#efbd8e';g.strokeStyle='#70462f';g.lineWidth=1.5;
  g.beginPath();g.arc(handX,handY,4.3,0,Math.PI*2);g.fill();g.stroke();
- g.translate(handX,handY);g.rotate(angle);
+ g.translate(handX,handY);g.rotate(w.aim==null?angle:w.aim);
  const outline='#202b3c',metal='#aebdce',dark='#35445a';
  function poly(points,fill,stroke=outline,width=2){
   g.beginPath();g.moveTo(points[0][0],points[0][1]);
@@ -771,6 +815,12 @@ function drawWeaponInHands(w,index,total,aim){
    line([[-4,-3],[9,-7]],'#e9fff0',2);
    break;
  }
+ if(w.muzzleFlash>0&&w.id!=='blade'){
+  const muzzle=w.id==='rocket'?35:w.id==='arc'?29:w.id==='shotgun'?29:w.id==='smg'?27:w.id==='boomerang'?19:24;
+  g.globalAlpha=Math.min(1,w.muzzleFlash/.11);
+  g.fillStyle='#fff2a8';g.strokeStyle='#ffb84d';g.lineWidth=1.5;
+  g.beginPath();g.ellipse(muzzle,0,7+Math.random()*2,3+Math.random()*1.5,0,0,Math.PI*2);g.fill();g.stroke();g.globalAlpha=1;
+ }
  g.restore();
 }
 
@@ -814,27 +864,56 @@ function draw(){
  for(const e of enemies){
   g.save();g.translate(e.x,e.y);
   const seed=Math.abs(Math.sin(e.x*12.1+e.y*7.7));
-  g.fillStyle=e.flash>0?'#fff':e.color;g.shadowColor=e.color;g.shadowBlur=e.boss?16:5;
-  g.beginPath();
-  for(let i=0;i<12;i++){
-   const a=i/12*Math.PI*2;
-   const wobble=.88+.12*Math.sin(i*4.7+seed*8);
-   const rx=Math.cos(a)*e.r*wobble,ry=Math.sin(a)*e.r*wobble;
-   if(i===0)g.moveTo(rx,ry);else g.lineTo(rx,ry);
+  const body=e.flash>0?'#fff':e.color;
+  g.fillStyle=body;g.strokeStyle='#28252a';g.lineWidth=e.boss?3:2;
+  g.shadowColor=e.color;g.shadowBlur=e.boss?18:4;
+  if(e.type==='grunt'){
+   // Round, slow blob with two little feet.
+   g.beginPath();g.ellipse(0,2,e.r*.98,e.r*.82,0,Math.PI,Math.PI*2);g.lineTo(e.r*.78,e.r*.65);g.quadraticCurveTo(0,e.r*1.18,-e.r*.78,e.r*.65);g.closePath();g.fill();g.stroke();
+   g.fillStyle='#37303d';g.beginPath();g.ellipse(-e.r*.34,-2,3.1,4,0,0,Math.PI*2);g.ellipse(e.r*.34,-2,3.1,4,0,0,Math.PI*2);g.fill();
+   g.fillStyle='#eee7eb';g.fillRect(-e.r*.4,e.r*.35,5,4);g.fillRect(e.r*.18,e.r*.35,5,4);
+   g.strokeStyle='#28232d';g.beginPath();g.moveTo(-4,8);g.quadraticCurveTo(0,11,5,8);g.stroke();
+  }else if(e.type==='runner'){
+   // Narrow arrow-shaped slug with a swept tail and long eyes.
+   g.beginPath();g.moveTo(-e.r*1.5,0);g.lineTo(-e.r*.55,-e.r*.72);g.lineTo(e.r*.75,-e.r*.62);g.lineTo(e.r*1.25,0);g.lineTo(e.r*.72,e.r*.62);g.lineTo(-e.r*.55,e.r*.72);g.closePath();g.fill();g.stroke();
+   g.strokeStyle='#34302c';g.lineWidth=2;g.beginPath();g.moveTo(-e.r*.5,0);g.lineTo(-e.r*1.55,-e.r*.3);g.moveTo(-e.r*.5,3);g.lineTo(-e.r*1.5,e.r*.42);g.stroke();
+   g.fillStyle='#25232a';g.beginPath();g.ellipse(e.r*.35,-e.r*.15,2.4,4,0,0,Math.PI*2);g.ellipse(e.r*.75,-e.r*.15,2.4,4,0,0,Math.PI*2);g.fill();
+   g.strokeStyle='#fff0b6';g.beginPath();g.moveTo(e.r*.15,e.r*.32);g.lineTo(e.r*.85,e.r*.32);g.stroke();
+  }else if(e.type==='brute'){
+   // Heavy plated body with visible spikes and a broad jaw.
+   g.beginPath();g.moveTo(-e.r*.95,-e.r*.45);g.lineTo(-e.r*.72,-e.r*.95);g.lineTo(-e.r*.2,-e.r*.78);g.lineTo(e.r*.3,-e.r);g.lineTo(e.r*.82,-e.r*.62);g.lineTo(e.r,.2*e.r);g.lineTo(e.r*.55,e.r*.9);g.lineTo(-e.r*.55,e.r*.9);g.lineTo(-e.r,e.r*.2);g.closePath();g.fill();g.stroke();
+   g.fillStyle='#4a405c';g.strokeStyle='#29242f';g.lineWidth=1.5;
+   g.beginPath();g.ellipse(0,2,e.r*.61,e.r*.5,0,0,Math.PI*2);g.fill();g.stroke();
+   g.fillStyle='#f1d9cb';g.beginPath();g.moveTo(-e.r*.38,5);g.lineTo(-e.r*.22,12);g.lineTo(-e.r*.1,5);g.moveTo(e.r*.1,5);g.lineTo(e.r*.24,12);g.lineTo(e.r*.38,5);g.fill();
+   g.fillStyle='#17151d';g.beginPath();g.arc(-e.r*.3,-e.r*.18,3.5,0,Math.PI*2);g.arc(e.r*.3,-e.r*.18,3.5,0,Math.PI*2);g.fill();
+   g.strokeStyle='#c6b1d8';g.lineWidth=2;g.beginPath();g.moveTo(-e.r*.8,-e.r*.55);g.lineTo(-e.r*.35,-e.r*.25);g.moveTo(e.r*.8,-e.r*.55);g.lineTo(e.r*.35,-e.r*.25);g.stroke();
+  }else if(e.type==='shooter'){
+   // Hovering eye creature with a distinct single iris and cannon mouth.
+   g.beginPath();g.ellipse(0,-2,e.r*.86,e.r*1.05,0,0,Math.PI*2);g.fill();g.stroke();
+   g.fillStyle='#e8e5ee';g.beginPath();g.ellipse(2,-4,e.r*.52,e.r*.55,0,0,Math.PI*2);g.fill();
+   g.fillStyle='#29232d';g.beginPath();g.arc(4,-4,e.r*.23,0,Math.PI*2);g.fill();
+   g.fillStyle='#fff';g.beginPath();g.arc(5,-5,2,0,Math.PI*2);g.fill();
+   g.fillStyle='#25232a';g.beginPath();g.ellipse(-e.r*.25,e.r*.52,4,2,0,0,Math.PI*2);g.ellipse(e.r*.28,e.r*.52,4,2,0,0,Math.PI*2);g.fill();
+   g.strokeStyle='#29252f';g.lineWidth=3;g.beginPath();g.moveTo(-e.r*.55,-e.r*.75);g.quadraticCurveTo(-e.r,-e.r*1.4,-e.r*1.1,-e.r*.7);g.stroke();
+  }else if(e.type==='boss'){
+   // Large horned elite with crown-like spikes, eye markings and layered armor.
+   g.beginPath();g.moveTo(-e.r*.95,-e.r*.2);g.lineTo(-e.r*1.18,-e.r*1.1);g.lineTo(-e.r*.48,-e.r*.76);g.lineTo(-e.r*.22,-e.r*1.32);g.lineTo(e.r*.18,-e.r*.82);g.lineTo(e.r*.72,-e.r*1.18);g.lineTo(e.r*.78,-e.r*.45);g.lineTo(e.r*1.12,-e.r*.18);g.lineTo(e.r*.9,e.r*.75);g.lineTo(0,e.r*1.12);g.lineTo(-e.r*.9,e.r*.75);g.closePath();g.fill();g.stroke();
+   g.fillStyle='#3c263b';g.beginPath();g.ellipse(0,e.r*.12,e.r*.67,e.r*.62,0,0,Math.PI*2);g.fill();g.stroke();
+   g.fillStyle='#f7e2f2';g.beginPath();g.ellipse(-e.r*.29,-e.r*.05,e.r*.17,e.r*.22,-.15,0,Math.PI*2);g.ellipse(e.r*.29,-e.r*.05,e.r*.17,e.r*.22,.15,0,Math.PI*2);g.fill();
+   g.fillStyle='#4a1c47';g.beginPath();g.arc(-e.r*.27,-e.r*.02,e.r*.09,0,Math.PI*2);g.arc(e.r*.27,-e.r*.02,e.r*.09,0,Math.PI*2);g.fill();
+   g.strokeStyle='#f5c9e9';g.lineWidth=3;g.beginPath();g.moveTo(-e.r*.3,e.r*.48);g.lineTo(0,e.r*.68);g.lineTo(e.r*.3,e.r*.48);g.stroke();
+   g.strokeStyle='#e7b6e4';g.lineWidth=2;g.beginPath();g.arc(0,0,e.r+7,0,Math.PI*2);g.stroke();
   }
-  g.closePath();g.fill();g.shadowBlur=0;
-  g.strokeStyle='#27252a';g.lineWidth=e.boss?3:2;g.stroke();
-  // Uneven eye sockets and small ink marks give the creatures a hand-drawn look.
-  g.fillStyle='#27232a';g.beginPath();
-  g.ellipse(-e.r*.32,-e.r*.12,Math.max(2,e.r*.16),Math.max(2,e.r*.21),-.15,0,Math.PI*2);
-  g.ellipse(e.r*.31,-e.r*.1,Math.max(2,e.r*.15),Math.max(2,e.r*.2),.12,0,Math.PI*2);g.fill();
-  g.fillStyle='#d6d1d9';g.beginPath();g.arc(-e.r*.28,-e.r*.16,Math.max(1.2,e.r*.055),0,Math.PI*2);g.arc(e.r*.34,-e.r*.15,Math.max(1.2,e.r*.05),0,Math.PI*2);g.fill();
-  g.strokeStyle='#38313d';g.lineWidth=1;
-  g.beginPath();g.moveTo(-e.r*.18,e.r*.35);g.lineTo(e.r*.18,e.r*.32);g.stroke();
-  if(e.boss){g.strokeStyle='#d6b9d8';g.lineWidth=2;g.beginPath();g.arc(0,0,e.r+5,0,Math.PI*2);g.stroke()}
+  // Distinct outline and soft contact shadow tie the monster to the ground.
+  g.shadowBlur=0;
   g.restore();
-  if(e.hp<e.maxHp||e.boss){g.fillStyle='#292929';g.fillRect(e.x-e.r,e.y-e.r-11,e.r*2,5);g.fillStyle=e.boss?'#b58ab2':'#9b8da4';g.fillRect(e.x-e.r,e.y-e.r-11,e.r*2*clamp(e.hp/e.maxHp,0,1),5)}
+  if(e.hp<e.maxHp||e.boss){
+   g.fillStyle='#292929';g.fillRect(e.x-e.r,e.y-e.r-13,e.r*2,5);
+   g.fillStyle=e.boss?'#e6a7e2':e.type==='brute'?'#a998bd':e.type==='shooter'?'#8fb8bd':e.type==='runner'?'#b8ae7c':'#a89aaf';
+   g.fillRect(e.x-e.r,e.y-e.r-13,e.r*2*clamp(e.hp/e.maxHp,0,1),5);
+  }
  }
+
  if(player){
   const aimTarget=closestTarget(player.x,player.y,Infinity);
   const weaponAim=aimTarget?Math.atan2(aimTarget.y-player.y,aimTarget.x-player.x):Math.atan2(player.faceY||0,player.faceX||1);
@@ -858,16 +937,17 @@ function draw(){
 function frame(now){const dt=Math.min(.04,(now-last)/1000||0);last=now;update(dt);draw();requestAnimationFrame(frame)}
 window.addEventListener('keydown',e=>{
  const key=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(key))e.preventDefault();
+ if(state!=='play')return;
  keys[key]=true;
  if(key==='p'||key==='escape'){if(state==='play'){state='pause';openScreen('pause')}else if(state==='pause'){state='play';hideScreens()}}
 });
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 document.querySelectorAll('[data-key]').forEach(b=>{
  const key={up:'arrowup',down:'arrowdown',left:'arrowleft',right:'arrowright'}[b.dataset.key];
- b.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});
+ b.addEventListener('pointerdown',e=>{e.preventDefault();if(state==='play')keys[key]=true});
  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[key]=false));
 });
-$('dash').addEventListener('pointerdown',e=>{e.preventDefault();keys[' ']=true});
+$('dash').addEventListener('pointerdown',e=>{e.preventDefault();if(state==='play')keys[' ']=true});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('dash').addEventListener(ev,()=>keys[' ']=false));
 document.querySelectorAll('.char').forEach(b=>b.addEventListener('click',()=>begin(b.dataset.char)));
 $('nextWave').onclick=startWave;
