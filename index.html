@@ -70,6 +70,7 @@ for(let i=0;i<45;i++){const peb=new THREE.Mesh(new THREE.SphereGeometry(.035+Mat
 // Plants and a little filter make the aquarium feel alive.
 for(let i=0;i<7;i++){const x=(Math.random()-.5)*5,z=(Math.random()-.5)*3.7;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,.65+Math.random()*.5,6),new THREE.MeshStandardMaterial({color:0x378b65,roughness:.8}));stem.position.set(x,.48,z);stem.rotation.z=(Math.random()-.5)*.35;tank.add(stem);for(let j=0;j<3;j++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshStandardMaterial({color:j%2?0x54a878:0x317b5b}));leaf.scale.set(.45,1.8,.4);leaf.position.set(x+(Math.random()-.5)*.15,.45+j*.16,z);tank.add(leaf)}}
 const filter=new THREE.Mesh(new THREE.BoxGeometry(.38,.8,.42),new THREE.MeshStandardMaterial({color:0x526b79,metalness:.4,roughness:.4}));filter.position.set(2.65,1.55,-1.7);tank.add(filter);
+const bubbles=[];
 for(let i=0;i<5;i++){const bubble=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.025,8,6),new THREE.MeshBasicMaterial({color:0xa5f8ff,transparent:true,opacity:.65}));bubble.position.set(2.55,1+Math.random()*1.5,-1.65);tank.add(bubble);bubble.userData.speed=.25+Math.random()*.4;bubbles.push(bubble)}
 function makeShrimp(){
  const g=new THREE.Group();const shellMat=new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.015+Math.random()*.025,.72,.53+Math.random()*.12),roughness:.42,metalness:.05});
@@ -83,7 +84,7 @@ function makeShrimp(){
  for(let i=0;i<3;i++){const tail=new THREE.Mesh(new THREE.ConeGeometry(.075,.2,7),shellMat);tail.rotation.z=Math.PI/2;tail.position.set(-.78-i*.025,.01,(i-1)*.07);g.add(tail)}
  const swimmer=new THREE.Group();swimmer.add(g);swimmer.scale.setScalar(.72);return {root:swimmer,body:g,age:Math.random()*35,stage:Math.random()<.45?'young':'adult',phase:Math.random()*6.28,speed:.45+Math.random()*.4,value:20+Math.floor(Math.random()*12),selected:false};
 }
-const shrimp=[];const bubbles=[];const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+const shrimp=[];const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function addShrimp(age=0){const s=makeShrimp();s.age=age;s.stage=age>=55?'adult':'young';s.root.scale.setScalar(s.stage==='adult'?1:.58+age/55*.3);s.root.position.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);s.target=new THREE.Vector3((Math.random()-.5)*5,.45+Math.random()*1.5,(Math.random()-.5)*3.5);tank.add(s.root);shrimp.push(s);return s}
 const saveKey='shrimpFarm3D_v1';
 let game={money:120,tankLv:1,filterLv:0,breedLv:0,feedBoost:0,last:Date.now(),totalSold:0};
