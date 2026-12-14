@@ -47,7 +47,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a3043);scene.fog=new THREE.Fog(0x0a3043,10,23);
 const camera=new THREE.PerspectiveCamera(42,1,.1,100);let orbit={x:7.8,y:5.7,z:9.8};let worldScale=1;const viewTarget=new THREE.Vector3(0,1.15,0);
-function placeCamera(){camera.position.set(orbit.x*worldScale,orbit.y+worldScale*.15,orbit.z*worldScale);camera.lookAt(viewTarget)}
+let orbitYaw=Math.atan2(orbit.x,orbit.z);let orbitRadius=Math.hypot(orbit.x,orbit.z);function placeCamera(){camera.position.set(Math.sin(orbitYaw)*orbitRadius*worldScale,orbit.y+worldScale*.15,Math.cos(orbitYaw)*orbitRadius*worldScale);camera.lookAt(viewTarget)}
 placeCamera();
 scene.add(new THREE.HemisphereLight(0xbcefff,0x16404b,2.1));
 const key=new THREE.DirectionalLight(0xffe4c1,2.6);key.position.set(-4,8,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
@@ -94,6 +94,7 @@ for(let i=0;i<75;i++){const x=(Math.random()-.5)*5.6,z=-1.9+Math.random()*3.8;co
 function tube(x,z){const mat=new THREE.MeshStandardMaterial({color:0x89603d,roughness:.8}),shell=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.48,18,1,true),mat);shell.rotation.x=Math.PI/2;shell.position.set(x,.27,z);tank.add(shell);obstacles.push({type:'rock',x,z,rx:.25,rz:.25,y:.28,ry:.25});const rim=new THREE.Mesh(new THREE.TorusGeometry(.19,.025,8,18),new THREE.MeshStandardMaterial({color:0xb17b4b}));rim.position.set(x,.27,z+.235);tank.add(rim);const hole=new THREE.Mesh(new THREE.CircleGeometry(.17,18),new THREE.MeshStandardMaterial({color:0x151916}));hole.position.set(x,.27,z+.24);tank.add(hole)}
 tube(-1.25,-.35);tube(.35,-.95);const bubbles=[];
 for(let i=0;i<5;i++){const bubble=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.025,8,6),new THREE.MeshBasicMaterial({color:0xa5f8ff,transparent:true,opacity:.65}));bubble.position.set(2.55,1+Math.random()*1.5,-1.65);tank.add(bubble);bubble.userData.speed=.25+Math.random()*.4;bubbles.push(bubble)}
+function isBlocked(pos,padding=.16){for(const ob of obstacles){if(ob.type==='rock'){const dx=pos.x-ob.x,dz=pos.z-ob.z,dy=pos.y-ob.y;if((dx*dx/Math.pow(ob.rx+padding,2)+dz*dz/Math.pow(ob.rz+padding,2)<1)&&Math.abs(dy)<ob.ry+padding)return true;}else{const ab=ob.b.clone().sub(ob.a),ap=new THREE.Vector3(pos.x-ob.a.x,0,pos.z-ob.a.z),flatAB=new THREE.Vector3(ab.x,0,ab.z),t=Math.max(0,Math.min(1,ap.dot(flatAB)/Math.max(.0001,flatAB.lengthSq()))),cx=ob.a.x+flatAB.x*t,cz=ob.a.z+flatAB.z*t;if(Math.hypot(pos.x-cx,pos.z-cz)<ob.radius+padding&&Math.abs(pos.y-(ob.a.y+(ob.b.y-ob.a.y)*t))<.65)return true;}}return false;}
 const speciesList=[
  {id:'red',name:'レッドチェリー',color:0xe85c50,swim:.20,walk:.105,walkChance:.48,beat:8,gait:1.05},
  {id:'blue',name:'ブルードリーム',color:0x438fd0,swim:.34,walk:.15,walkChance:.14,beat:15,gait:1.65},
@@ -118,8 +119,8 @@ function makeShrimp(speciesId=null,golden=false,rainbow=false){
  const root=new THREE.Group();root.add(g);const pace=species;
  return {root,body:g,abdomen,legsGroup,swimmerets,tailFan,rainbowShell:shell,rainbow, gait:pace.gait||1,age:Math.random()*35,stage:'young',phase:Math.random()*6.28,speed:pace.swim,walkSpeed:pace.walk,walkChance:pace.walkChance,swimBeat:pace.beat||9,value:golden?180:20+Math.floor(Math.random()*12),species:species.id,speciesName:species.name,golden,selected:false,moveState:'moving',locomotion:'swim',pauseTimer:0,swimBob:Math.random()*6.28,eating:0};
 }
-const shrimp=[];const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-function addShrimp(age=0,speciesId=null,golden=false,rainbow=false){const s=makeShrimp(speciesId,golden,rainbow);s.age=age;s.stage=age>=55?'adult':'young';s.baseScale=s.stage==='adult'?.34:.15+Math.min(age,55)/55*.10;s.root.scale.set(s.baseScale/worldScale,s.baseScale,s.baseScale/worldScale);s.root.position.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);s.locomotion=Math.random()<s.walkChance?'walk':'swim';s.target=new THREE.Vector3((Math.random()-.5)*4.7,s.locomotion==='walk'?.25:.38+Math.random()*1.55,(Math.random()-.5)*3.2);s.pauseTimer=Math.random()*2;s.moveState='moving';tank.add(s.root);shrimp.push(s);return s}
+const shrimp=[];const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let rainbowClock=0;
+function addShrimp(age=0,speciesId=null,golden=false,rainbow=false){const s=makeShrimp(speciesId,golden,rainbow);s.age=age;s.stage=age>=55?'adult':'young';s.baseScale=s.stage==='adult'?.34:.15+Math.min(age,55)/55*.10;s.root.scale.set(s.baseScale/worldScale,s.baseScale,s.baseScale/worldScale);let spawn=new THREE.Vector3((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);for(let tries=0;tries<30&&isBlocked(spawn,.2);tries++)spawn.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);s.root.position.copy(spawn);s.locomotion=Math.random()<s.walkChance?'walk':'swim';s.target=new THREE.Vector3((Math.random()-.5)*4.7,s.locomotion==='walk'?.25:.38+Math.random()*1.55,(Math.random()-.5)*3.2);s.pauseTimer=Math.random()*2;s.moveState='moving';tank.add(s.root);shrimp.push(s);return s}
 const saveKey='shrimpFarm3D_v1';
 let game={money:120,tankLv:1,filterLv:0,breedLv:0,feedBoost:0,last:Date.now(),totalSold:0};
 const foodPellets=[];
@@ -154,10 +155,10 @@ function rainbowBuff(s){
  refresh();save();
 }
 let dragging=false,lastX=0,lastY=0;
-canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;orbit.x-=dx*.012;orbit.z-=Math.sin(Math.atan2(orbit.x,orbit.z))*dx*.012;orbit.y=Math.max(2.8,Math.min(10,orbit.y+dy*.012));lastX=e.clientX;lastY=e.clientY;placeCamera()});
-canvas.addEventListener('pointerup',e=>{dragging=false;pointer.x=(e.offsetX/canvas.clientWidth)*2-1;pointer.y=-(e.offsetY/canvas.clientHeight)*2+1;raycaster.setFromCamera(pointer,camera);const objs=shrimp.flatMap(s=>s.root.children.length?[s.body,...s.body.children]:[]);const hit=raycaster.intersectObjects(objs,true)[0];if(hit){const s=shrimp.find(q=>{let o=hit.object;while(o){if(o===q.body||o===q.root)return true;o=o.parent}return false});if(s){if(s.rainbow)rainbowBuff(s);else log((s.golden?'✨ 黄金エビ':s.speciesName)+' / '+(s.age>=55?'成体':'稚エビ')+' / 成長 '+Math.min(100,Math.floor(s.age/55*100))+'% / 出荷価格 '+s.value+' G')}}});
-canvas.addEventListener('pointercancel',()=>dragging=false);canvas.addEventListener('wheel',e=>{orbit.z=Math.max(6,Math.min(17,orbit.z+e.deltaY*.008));placeCamera()},{passive:true});
+let pointerMoved=false;canvas.addEventListener('pointerdown',e=>{dragging=true;pointerMoved=false;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)+Math.abs(dy)>3)pointerMoved=true;orbitYaw-=dx*.012;lastX=e.clientX;lastY=e.clientY;placeCamera()});
+canvas.addEventListener('pointerup',e=>{dragging=false;if(pointerMoved)return;pointer.x=(e.offsetX/canvas.clientWidth)*2-1;pointer.y=-(e.offsetY/canvas.clientHeight)*2+1;raycaster.setFromCamera(pointer,camera);const objs=shrimp.flatMap(s=>s.root.children.length?[s.body,...s.body.children]:[]);const hit=raycaster.intersectObjects(objs,true)[0];if(hit){const s=shrimp.find(q=>{let o=hit.object;while(o){if(o===q.body||o===q.root)return true;o=o.parent}return false});if(s){if(s.rainbow)rainbowBuff(s);else log((s.golden?'✨ 黄金エビ':s.speciesName)+' / '+(s.age>=55?'成体':'稚エビ')+' / 成長 '+Math.min(100,Math.floor(s.age/55*100))+'% / 出荷価格 '+s.value+' G')}}});
+canvas.addEventListener('pointercancel',()=>dragging=false);canvas.addEventListener('wheel',e=>{orbitRadius=Math.max(6,Math.min(17,orbitRadius+e.deltaY*.008));placeCamera()},{passive:true});
 for(let i=0;i<3;i++)addShrimp(15+i*22);load();updateTankSize();refresh();
 let last=performance.now(),saveClock=0,breedClock=0,uiClock=0;
 const zoomKeys={w:false,s:false},panKeys={ArrowUp:false,ArrowDown:false,ArrowLeft:false,ArrowRight:false};
@@ -171,8 +172,9 @@ function makeHeart(){
  mesh.scale.setScalar(.38);mesh.position.y=1.1;return mesh;
 }
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;
- if(zoomKeys.w||zoomKeys.s){const old=orbit.z;orbit.z=Math.max(5.2,Math.min(22,orbit.z+(zoomKeys.w?-1:1)*dt*7));const ratio=orbit.z/old;orbit.x*=ratio;orbit.y*=ratio;placeCamera()}
- const pan=2.3*dt;if(panKeys.ArrowLeft)viewTarget.x=Math.max(-2.2,viewTarget.x-pan);if(panKeys.ArrowRight)viewTarget.x=Math.min(2.2,viewTarget.x+pan);if(panKeys.ArrowUp)viewTarget.z=Math.max(-1.5,viewTarget.z-pan);if(panKeys.ArrowDown)viewTarget.z=Math.min(1.5,viewTarget.z+pan);if(pan)placeCamera();
+ if(zoomKeys.w||zoomKeys.s){orbitRadius=Math.max(5.2,Math.min(22,orbitRadius+(zoomKeys.w?-1:1)*dt*7));placeCamera()}
+ const pan=2.3*dt;const right=new THREE.Vector3(Math.cos(orbitYaw),0,-Math.sin(orbitYaw));const screenUp=new THREE.Vector3(-Math.sin(orbitYaw),0,-Math.cos(orbitYaw));if(panKeys.ArrowLeft)viewTarget.addScaledVector(right,-pan);if(panKeys.ArrowRight)viewTarget.addScaledVector(right,pan);if(panKeys.ArrowUp)viewTarget.addScaledVector(screenUp,pan);if(panKeys.ArrowDown)viewTarget.addScaledVector(screenUp,-pan);viewTarget.x=Math.max(-4,Math.min(4,viewTarget.x));viewTarget.z=Math.max(-4,Math.min(4,viewTarget.z));if(pan)placeCamera();
+ rainbowClock+=dt;if(rainbowClock>=35&&!shrimp.some(s=>s.rainbow)&&shrimp.length<capacity()){addShrimp(12,null,false,true);rainbowClock=0;log('🌈 レインボーエビが水槽にやってきた！クリックして祝福を受け取ろう！')}
  for(const s of shrimp){s.age+=dt*(1+game.filterLv*.25+game.feedBoost*.12);const adult=s.age>=55;if(adult&&s.stage!=='adult'){s.stage='adult';s.baseScale=.34;s.root.scale.set(.34/worldScale,.34,.34/worldScale);s.value+=s.golden?80:12;log((s.golden?'黄金エビ':'エビ')+'が成体に成長した！出荷できるよ。')}
   const p=s.root.position;
   let meal=null,mealDist=Infinity;
@@ -189,17 +191,8 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-
     const pace=s.courting?.34:(s.locomotion==='walk'?s.walkSpeed:s.speed);
     const step=Math.min(pace*dt,distance),next=p.clone().addScaledVector(dir,step);
     next.x=Math.max(-2.88,Math.min(2.88,next.x));next.z=Math.max(-1.98,Math.min(1.98,next.z));
-    let blocked=false;
-    for(const ob of obstacles){
-     if(ob.type==='rock'){
-      const dx=next.x-ob.x,dz=next.z-ob.z,dy=next.y-ob.y;
-      if((dx*dx/Math.pow(ob.rx+.13,2)+dz*dz/Math.pow(ob.rz+.13,2)<1.0)&&Math.abs(dy)<ob.ry+.16){blocked=true;break}
-     }else{
-      const ab=ob.b.clone().sub(ob.a),ap=next.clone().sub(ob.a),t=Math.max(0,Math.min(1,ap.dot(ab)/Math.max(.0001,ab.lengthSq()))),closest=ob.a.clone().addScaledVector(ab,t);
-      if(next.distanceTo(closest)<ob.radius+.12){blocked=true;break}
-     }
-    }
-    if(!blocked)p.copy(next);else if(!s.courting){s.target.set((Math.random()-.5)*4.8,s.locomotion==='walk'?.25:.45+Math.random()*1.2,(Math.random()-.5)*3.5);s.pauseTimer=.25}
+    next.y=s.locomotion==='walk'?.25:Math.max(.38,Math.min(2.15,next.y));
+    if(!isBlocked(next,.16)){p.copy(next);s.stuckTime=0;}else if(!s.courting){s.stuckTime=(s.stuckTime||0)+dt;let escaped=false;for(let attempt=0;attempt<18;attempt++){const angle=Math.random()*Math.PI*2,dist=.55+Math.random()*.9,candidate=new THREE.Vector3(Math.max(-2.85,Math.min(2.85,p.x+Math.cos(angle)*dist)),s.locomotion==='walk'?.25:.45+Math.random()*1.25,Math.max(-1.95,Math.min(1.95,p.z+Math.sin(angle)*dist)));if(!isBlocked(candidate,.18)){s.target.copy(candidate);s.moveState='moving';s.pauseTimer=0;escaped=true;break;}}if(!escaped||s.stuckTime>1.0){s.locomotion='swim';s.target.set((Math.random()-.5)*5.2,.65+Math.random()*1.25,(Math.random()-.5)*3.7);s.moveState='moving';s.stuckTime=0;}}
     const desired=Math.atan2(-dir.z,dir.x);
     let angle=desired-s.root.rotation.y;angle=Math.atan2(Math.sin(angle),Math.cos(angle));
     s.root.rotation.y+=angle*Math.min(1,dt*(s.locomotion==='walk'?4:2.8));
@@ -235,7 +228,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-
    const near=a.root.position.distanceTo(closeA)<.2&&b.root.position.distanceTo(closeB)<.2;
    if(near){courtship.timer+=dt;courtship.heart.visible=true;courtship.heart.position.set(center.x,Math.min(2.25,center.y+1.0+Math.sin(now*.006)*.08),center.z);courtship.heart.rotation.y=Math.sin(now*.002)*.25;
     if(courtship.timer>=7&&shrimp.length<capacity()){
-     const parent=Math.random()<.5?a:b;const isRainbow=Math.random()<.003;const isGold=!isRainbow&&Math.random()<(parent.golden ? .08 : .012);
+     const parent=Math.random()<.5?a:b;const isRainbow=Math.random()<.08;const isGold=!isRainbow&&Math.random()<(parent.golden ? .08 : .012);
      const baby=addShrimp(0,parent.species,isGold,isRainbow);
      log(isRainbow?'🌈 超激レア！レインボーエビが誕生！！':isGold?'✨ とても珍しい黄金エビが誕生！！':baby.speciesName+'の稚エビが誕生！');
      tank.remove(courtship.heart);a.courting=false;b.courting=false;
