@@ -84,19 +84,34 @@ function makeShrimp(speciesId=null,golden=false){
  const g=new THREE.Group();
  const species=golden?{id:'gold',name:'黄金エビ',color:0xffc629}:speciesList.find(v=>v.id===speciesId)||pickSpecies();
  const shellMat=new THREE.MeshStandardMaterial({color:species.color,roughness:.38,metalness:golden ? 0.62 : 0.08,emissive:golden?0x5b3900:0x000000,emissiveIntensity:golden ? 0.18 : 0});
- const pale=new THREE.MeshStandardMaterial({color:0xffc39b,roughness:.5});const dark=new THREE.MeshStandardMaterial({color:0x301d24,roughness:.3});
+ const pale=new THREE.MeshStandardMaterial({color:species.id==='white'?0xffffff:0xffc39b,roughness:.5});
+ const dark=new THREE.MeshStandardMaterial({color:0x301d24,roughness:.3});
+ const patternMat=new THREE.MeshStandardMaterial({color:species.id==='tiger'?0x4b2520:species.id==='blue'?0x173e83:species.id==='yellow'?0xffef9a:0xffffff,roughness:.45,metalness:golden?.35:0});
  const abdomen=new THREE.Group();g.add(abdomen);
  for(let i=0;i<5;i++){const r=.13-i*.012;const seg=new THREE.Mesh(new THREE.SphereGeometry(r,12,9),shellMat);seg.scale.set(1.1,.82,.78);seg.position.set(-.05-i*.13,.02+i*.012,0);seg.castShadow=true;abdomen.add(seg)}
+ // 模様を種類ごとに変えて、色だけでなくシルエットにも個性を出す。
+ if(species.id==='tiger'){
+  for(let i=0;i<4;i++){const band=new THREE.Mesh(new THREE.TorusGeometry(.105-i*.006,.012,6,14),patternMat);band.rotation.y=Math.PI/2;band.position.set(-.12-i*.13,.025+i*.012,0);abdomen.add(band)}
+ }else if(species.id==='blue'){
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.56,.025,.045),patternMat);stripe.position.set(-.28,.12,0);abdomen.add(stripe);
+ }else if(species.id==='yellow'){
+  for(let i=0;i<5;i++){const spot=new THREE.Mesh(new THREE.SphereGeometry(.025,7,5),patternMat);spot.position.set(-.07-i*.13,.105,0);spot.scale.set(1,.55,.7);abdomen.add(spot)}
+ }else if(species.id==='white'){
+  const pearl=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),new THREE.MeshStandardMaterial({color:0xffffff,metalness:.2,roughness:.2,emissive:0x777777}));pearl.scale.set(3,.35,.45);pearl.position.set(-.3,.13,0);abdomen.add(pearl);
+ }else if(golden){
+  for(let i=0;i<4;i++){const glint=new THREE.Mesh(new THREE.SphereGeometry(.022,7,5),new THREE.MeshBasicMaterial({color:0xfff0a0}));glint.position.set(-.08-i*.15,.12,.02);abdomen.add(glint)}
+ }
  const head=new THREE.Mesh(new THREE.SphereGeometry(.145,14,10),shellMat);head.scale.set(1.15,.9,.9);head.position.set(.13,.04,0);head.castShadow=true;g.add(head);
  const rostrum=new THREE.Mesh(new THREE.ConeGeometry(.055,.25,8),pale);rostrum.rotation.z=-Math.PI/2;rostrum.position.set(.31,.045,0);g.add(rostrum);
  for(const s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,8,6),dark);eye.position.set(.19,.1,s*.105);g.add(eye);const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.006,.012,.72,5),pale);antenna.position.set(.29,.34,s*.045);antenna.rotation.z=-.4;antenna.rotation.x=s*.22;g.add(antenna)}
  for(let i=0;i<6;i++){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.009,.018,.24,5),pale);leg.position.set(.04-i*.075,-.14,.04);leg.rotation.z=-.45;g.add(leg);const leg2=leg.clone();leg2.position.z=-.04;g.add(leg2)}
  for(let i=0;i<3;i++){const tail=new THREE.Mesh(new THREE.ConeGeometry(.075,.2,7),shellMat);tail.rotation.z=Math.PI/2;tail.position.set(-.78-i*.025,.01,(i-1)*.07);g.add(tail)}
  const swimmer=new THREE.Group();swimmer.add(g);swimmer.scale.setScalar(.62);
- return {root:swimmer,body:g,age:Math.random()*35,stage:Math.random()<.45?'young':'adult',phase:Math.random()*6.28,speed:.45+Math.random()*.4,value:golden?180:20+Math.floor(Math.random()*12),species:species.id,speciesName:species.name,golden,selected:false};
+ const baseSpeed=.16+Math.random()*.12;
+ return {root:swimmer,body:g,age:Math.random()*35,stage:Math.random()<.45?'young':'adult',phase:Math.random()*6.28,speed:baseSpeed,value:golden?180:20+Math.floor(Math.random()*12),species:species.id,speciesName:species.name,golden,selected:false,moveState:'moving',pauseTimer:0,swimBob:Math.random()*6.28};
 }
 const shrimp=[];const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-function addShrimp(age=0,speciesId=null,golden=false){const s=makeShrimp(speciesId,golden);s.age=age;s.stage=age>=55?'adult':'young';s.root.scale.setScalar(s.stage==='adult' ? 0.86 : 0.48+age/55*0.25);s.root.position.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);s.target=new THREE.Vector3((Math.random()-.5)*5,.45+Math.random()*1.5,(Math.random()-.5)*3.5);tank.add(s.root);shrimp.push(s);return s}
+function addShrimp(age=0,speciesId=null,golden=false){const s=makeShrimp(speciesId,golden);s.age=age;s.stage=age>=55?'adult':'young';s.root.scale.setScalar(s.stage==='adult' ? 0.86 : 0.48+age/55*0.25);s.root.position.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);s.target=new THREE.Vector3((Math.random()-.5)*4.7,.45+Math.random()*1.35,(Math.random()-.5)*3.2);s.pauseTimer=Math.random()*2;s.moveState='moving';tank.add(s.root);shrimp.push(s);return s}
 const saveKey='shrimpFarm3D_v1';
 let game={money:120,tankLv:1,filterLv:0,breedLv:0,feedBoost:0,last:Date.now(),totalSold:0};
 function save(){game.last=Date.now();localStorage.setItem(saveKey,JSON.stringify({game,shrimp:shrimp.map(s=>({age:s.age,stage:s.stage,x:s.root.position.x,y:s.root.position.y,z:s.root.position.z,species:s.species,golden:s.golden}))}))}
@@ -126,8 +141,27 @@ for(let i=0;i<3;i++)addShrimp(15+i*22);load();refresh();
 let last=performance.now(),saveClock=0,breedClock=0,uiClock=0;
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;
  for(const s of shrimp){s.age+=dt*(1+game.filterLv*.25+game.feedBoost*.12);const adult=s.age>=55;if(adult&&s.stage!=='adult'){s.stage='adult';s.root.scale.setScalar(.86);s.value+=s.golden?80:12;log((s.golden?'黄金エビ':'エビ')+'が成体に成長した！出荷できるよ。')}
-  const p=s.root.position;if(p.distanceTo(s.target)<.22){s.target.set((Math.random()-.5)*5,.42+Math.random()*1.5,(Math.random()-.5)*3.5)}const dir=s.target.clone().sub(p);dir.y*=.35;dir.normalize();p.addScaledVector(dir,dt*s.speed);s.root.rotation.y=Math.atan2(dir.x,dir.z);s.root.position.y=.45+Math.sin(now*.0015+s.phase)*.08;
-  s.body.rotation.z=Math.sin(now*.004+s.phase)*.08;
+  const p=s.root.position;
+  if(s.moveState==='moving'){
+   const dir=s.target.clone().sub(p);dir.y*=.55;
+   const distance=dir.length();
+   if(distance<.12){
+    s.moveState='rest';s.pauseTimer=1.2+Math.random()*2.8;
+   }else{
+    dir.normalize();p.addScaledVector(dir,Math.min(s.speed*dt,distance));
+    const desired=Math.atan2(dir.x,dir.z);
+    let angle=desired-s.root.rotation.y;angle=Math.atan2(Math.sin(angle),Math.cos(angle));
+    s.root.rotation.y+=angle*Math.min(1,dt*2.4);
+   }
+  }else{
+   s.pauseTimer-=dt;
+   if(s.pauseTimer<=0){
+    s.moveState='moving';
+    s.target.set((Math.random()-.5)*4.7,.48+Math.random()*1.25,(Math.random()-.5)*3.2);
+   }
+  }
+  s.root.position.y+=((.45+Math.sin(now*.0012+s.swimBob)*.045)-s.root.position.y)*Math.min(1,dt*2);
+  s.body.rotation.z=Math.sin(now*.002+s.phase)*.045;
  }
  if(game.feedBoost>0)game.feedBoost=Math.max(0,game.feedBoost-dt/45);
  // 成体が2匹以上いれば自然繁殖。設備を強化すると繁殖間隔が短くなる。
