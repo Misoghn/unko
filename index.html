@@ -47,7 +47,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a3043);scene.fog=new THREE.Fog(0x0a3043,10,23);
 const camera=new THREE.PerspectiveCamera(42,1,.1,100);let orbit={x:7.8,y:5.7,z:9.8};let worldScale=1;const viewTarget=new THREE.Vector3(0,1.15,0);
-let orbitYaw=Math.atan2(orbit.x,orbit.z);let orbitRadius=Math.hypot(orbit.x,orbit.z);function placeCamera(){camera.position.set(Math.sin(orbitYaw)*orbitRadius*worldScale,orbit.y+worldScale*.15,Math.cos(orbitYaw)*orbitRadius*worldScale);camera.lookAt(viewTarget)}
+let orbitYaw=Math.atan2(orbit.x,orbit.z);let orbitRadius=Math.hypot(orbit.x,orbit.z);let orbitPitch=Math.atan2(orbit.y,orbitRadius);function placeCamera(){const flat=orbitRadius*Math.cos(orbitPitch);camera.position.set(Math.sin(orbitYaw)*flat*worldScale,viewTarget.y+Math.sin(orbitPitch)*orbitRadius*worldScale,Math.cos(orbitYaw)*flat*worldScale);camera.lookAt(viewTarget)}
 placeCamera();
 scene.add(new THREE.HemisphereLight(0xbcefff,0x16404b,2.1));
 const key=new THREE.DirectionalLight(0xffe4c1,2.6);key.position.set(-4,8,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
@@ -144,21 +144,43 @@ $('upgradeTank').onclick=()=>{if(!pay(costTank()))return;game.tankLv++;updateTan
 $('upgradeFilter').onclick=()=>{if(!pay(costFilter()))return;game.filterLv++;log('高性能ろ過装置を導入！成長速度アップ。');refresh();save()};
 $('autoBreed').onclick=()=>{if(!pay(costBreed()))return;game.breedLv++;log('繁殖設備を強化！稚エビが自然に増えやすくなった。');refresh();save()};
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
+const rainbowEffects=[];
+function spawnRainbowEffect(s,roll){
+ const group=new THREE.Group();group.position.copy(s.root.position);tank.add(group);
+ const palette=[0xff4d75,0xffb347,0xffef5a,0x5de68c,0x55cfff,0xb879ff];
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.16,.025,8,48),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95}));
+ ring.rotation.x=Math.PI/2;ring.position.y=.12;group.add(ring);
+ const particles=[];
+ for(let i=0;i<28;i++){
+  const color=palette[i%palette.length];
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(.025+Math.random()*.018,8,6),new THREE.MeshBasicMaterial({color,transparent:true,opacity:1}));
+  mesh.position.set(0,.12,0);group.add(mesh);
+  const a=Math.random()*Math.PI*2,sp=.55+Math.random()*1.25;
+  particles.push({mesh,vx:Math.cos(a)*sp,vy:.45+Math.random()*1.45,vz:Math.sin(a)*sp});
+ }
+ const labelText=['GOLD!','BREED!','GROW!','LEVEL UP!'][roll]||'BLESS!';
+ const canvasLabel=document.createElement('canvas');canvasLabel.width=256;canvasLabel.height=64;
+ const ctx=canvasLabel.getContext('2d');ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#173044';ctx.lineWidth=7;ctx.strokeText(labelText,128,43);ctx.fillStyle='#fff';ctx.fillText(labelText,128,43);
+ const label=new THREE.Mesh(new THREE.PlaneGeometry(.95,.24),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvasLabel),transparent:true,depthWrite:false}));
+ label.position.y=.75;group.add(label);
+ rainbowEffects.push({group,ring,particles,label,age:0});
+}
 function rainbowBuff(s){
- if(!s.rainbow||s.buffCooldown>0)return;
- s.buffCooldown=8;
+ if(!s.rainbow)return;
  const roll=Math.floor(Math.random()*4);
+ spawnRainbowEffect(s,roll);
  if(roll===0){const amount=80+Math.floor(Math.random()*121);game.money+=amount;log('🌈 レインボーの祝福！ '+amount+' Gを獲得！')}
  else if(roll===1){const n=Math.min(5,capacity()-shrimp.length);for(let i=0;i<n;i++)addShrimp(0);log(n?'🌈 繁殖ラッシュ！稚エビが'+n+'匹誕生！':'🌈 繁殖ラッシュ！でも水槽が満員だった！')}
  else if(roll===2){game.feedBoost=Math.min(5,game.feedBoost+3);log('🌈 成長ブースト！みんなの成長速度が大幅アップ！')}
  else {const bonus=25+Math.floor(Math.random()*51);shrimp.filter(q=>q!==s).forEach(q=>q.age+=bonus);log('🌈 成長の波！ほかのエビ全員が一気に成長！')}
- tank.remove(s.root);const idx=shrimp.indexOf(s);if(idx>=0)shrimp.splice(idx,1);log('🌈 レインボーエビは祝福を残して水槽から消えた！');
+ tank.remove(s.root);const idx=shrimp.indexOf(s);if(idx>=0)shrimp.splice(idx,1);
+ log('🌈 レインボーエビは祝福を残して水槽から消えた！');
  refresh();save();
 }
 let dragging=false,lastX=0,lastY=0;
 let pointerMoved=false;canvas.addEventListener('pointerdown',e=>{dragging=true;pointerMoved=false;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)+Math.abs(dy)>3)pointerMoved=true;orbitYaw-=dx*.012;lastX=e.clientX;lastY=e.clientY;placeCamera()});
-canvas.addEventListener('pointerup',e=>{dragging=false;if(pointerMoved)return;pointer.x=(e.offsetX/canvas.clientWidth)*2-1;pointer.y=-(e.offsetY/canvas.clientHeight)*2+1;raycaster.setFromCamera(pointer,camera);const objs=shrimp.flatMap(s=>s.root.children.length?[s.body,...s.body.children]:[]);const hit=raycaster.intersectObjects(objs,true)[0];if(hit){const s=shrimp.find(q=>{let o=hit.object;while(o){if(o===q.body||o===q.root)return true;o=o.parent}return false});if(s){if(s.rainbow)rainbowBuff(s);else log((s.golden?'✨ 黄金エビ':s.speciesName)+' / '+(s.age>=55?'成体':'稚エビ')+' / 成長 '+Math.min(100,Math.floor(s.age/55*100))+'% / 出荷価格 '+s.value+' G')}}});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)+Math.abs(dy)>3)pointerMoved=true;orbitYaw-=dx*.012;orbitPitch=Math.max(.08,Math.min(1.32,orbitPitch+dy*.009));lastX=e.clientX;lastY=e.clientY;placeCamera()});
+canvas.addEventListener('pointerup',e=>{dragging=false;if(pointerMoved)return;pointer.x=(e.offsetX/canvas.clientWidth)*2-1;pointer.y=-(e.offsetY/canvas.clientHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(shrimp.map(s=>s.root),true)[0];if(hit){const s=shrimp.find(q=>{let o=hit.object;while(o){if(o===q.root)return true;o=o.parent}return false});if(s){if(s.rainbow)rainbowBuff(s);else log((s.golden?'✨ 黄金エビ':s.speciesName)+' / '+(s.age>=55?'成体':'稚エビ')+' / 成長 '+Math.min(100,Math.floor(s.age/55*100))+'% / 出荷価格 '+s.value+' G')}}});
 canvas.addEventListener('pointercancel',()=>dragging=false);canvas.addEventListener('wheel',e=>{orbitRadius=Math.max(6,Math.min(17,orbitRadius+e.deltaY*.008));placeCamera()},{passive:true});
 for(let i=0;i<3;i++)addShrimp(15+i*22);load();updateTankSize();refresh();
 let last=performance.now(),saveClock=0,breedClock=0,uiClock=0;
@@ -175,6 +197,7 @@ function makeHeart(){
 }
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;
  if(zoomKeys.w||zoomKeys.s){orbitRadius=Math.max(5.2,Math.min(22,orbitRadius+(zoomKeys.w?-1:1)*dt*7));placeCamera()}
+ for(let i=rainbowEffects.length-1;i>=0;i--){const fx=rainbowEffects[i];fx.age+=dt;const t=fx.age;fx.ring.scale.setScalar(1+t*5);fx.ring.material.opacity=Math.max(0,1-t/1.25);fx.label.position.y=.75+t*.45;fx.label.material.opacity=Math.max(0,1-t/1.5);for(const p of fx.particles){p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;p.vy-=1.8*dt;p.mesh.material.opacity=Math.max(0,1-t/1.4)}if(t>1.5){tank.remove(fx.group);fx.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});rainbowEffects.splice(i,1)}}
  if(panVelocity.lengthSq()>0){viewTarget.addScaledVector(panVelocity,dt);const minX=-4,maxX=4,minZ=-4,maxZ=4;if(viewTarget.x<minX){viewTarget.x=minX;panVelocity.x=Math.abs(panVelocity.x)}if(viewTarget.x>maxX){viewTarget.x=maxX;panVelocity.x=-Math.abs(panVelocity.x)}if(viewTarget.z<minZ){viewTarget.z=minZ;panVelocity.z=Math.abs(panVelocity.z)}if(viewTarget.z>maxZ){viewTarget.z=maxZ;panVelocity.z=-Math.abs(panVelocity.z)}placeCamera()}
  rainbowClock+=dt;if(rainbowClock>=35&&!shrimp.some(s=>s.rainbow)&&shrimp.length<capacity()){addShrimp(12,null,false,true);rainbowClock=0;log('🌈 レインボーエビが水槽にやってきた！クリックして祝福を受け取ろう！')}
  for(const s of shrimp){s.age+=dt*(1+game.filterLv*.25+game.feedBoost*.12);const adult=s.age>=55;if(adult&&s.stage!=='adult'){s.stage='adult';s.baseScale=.34;s.root.scale.set(.34/worldScale,.34,.34/worldScale);s.value+=s.golden?80:12;log((s.golden?'黄金エビ':'エビ')+'が成体に成長した！出荷できるよ。')}
