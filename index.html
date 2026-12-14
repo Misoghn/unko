@@ -83,7 +83,7 @@ function pickSpecies(){return speciesList[Math.floor(Math.random()*speciesList.l
 function makeShrimp(speciesId=null,golden=false){
  const g=new THREE.Group();
  const species=golden?{id:'gold',name:'黄金エビ',color:0xffc629}:speciesList.find(v=>v.id===speciesId)||pickSpecies();
- const shellMat=new THREE.MeshStandardMaterial({color:species.color,roughness:.38,metalness:golden?.62:.08,emissive:golden?0x5b3900:0x000000,emissiveIntensity:golden?.18:0});
+ const shellMat=new THREE.MeshStandardMaterial({color:species.color,roughness:.38,metalness:golden ? 0.62 : 0.08,emissive:golden?0x5b3900:0x000000,emissiveIntensity:golden ? 0.18 : 0});
  const pale=new THREE.MeshStandardMaterial({color:0xffc39b,roughness:.5});const dark=new THREE.MeshStandardMaterial({color:0x301d24,roughness:.3});
  const abdomen=new THREE.Group();g.add(abdomen);
  for(let i=0;i<5;i++){const r=.13-i*.012;const seg=new THREE.Mesh(new THREE.SphereGeometry(r,12,9),shellMat);seg.scale.set(1.1,.82,.78);seg.position.set(-.05-i*.13,.02+i*.012,0);seg.castShadow=true;abdomen.add(seg)}
@@ -96,7 +96,7 @@ function makeShrimp(speciesId=null,golden=false){
  return {root:swimmer,body:g,age:Math.random()*35,stage:Math.random()<.45?'young':'adult',phase:Math.random()*6.28,speed:.45+Math.random()*.4,value:golden?180:20+Math.floor(Math.random()*12),species:species.id,speciesName:species.name,golden,selected:false};
 }
 const shrimp=[];const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-function addShrimp(age=0,speciesId=null,golden=false){const s=makeShrimp(speciesId,golden);s.age=age;s.stage=age>=55?'adult':'young';s.root.scale.setScalar(s.stage==='adult'?.86:.48+age/55*.25);s.root.position.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);s.target=new THREE.Vector3((Math.random()-.5)*5,.45+Math.random()*1.5,(Math.random()-.5)*3.5);tank.add(s.root);shrimp.push(s);return s}
+function addShrimp(age=0,speciesId=null,golden=false){const s=makeShrimp(speciesId,golden);s.age=age;s.stage=age>=55?'adult':'young';s.root.scale.setScalar(s.stage==='adult' ? 0.86 : 0.48+age/55*0.25);s.root.position.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);s.target=new THREE.Vector3((Math.random()-.5)*5,.45+Math.random()*1.5,(Math.random()-.5)*3.5);tank.add(s.root);shrimp.push(s);return s}
 const saveKey='shrimpFarm3D_v1';
 let game={money:120,tankLv:1,filterLv:0,breedLv:0,feedBoost:0,last:Date.now(),totalSold:0};
 function save(){game.last=Date.now();localStorage.setItem(saveKey,JSON.stringify({game,shrimp:shrimp.map(s=>({age:s.age,stage:s.stage,x:s.root.position.x,y:s.root.position.y,z:s.root.position.z,species:s.species,golden:s.golden}))}))}
