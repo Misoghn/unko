@@ -155,7 +155,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-
    if(distance<.13){
     s.moveState='rest';s.pauseTimer=1.0+Math.random()*2.2;
    }else{
-    dir.normalize();p.addScaledVector(dir,Math.min((s.courting?.34:s.speed)*dt,distance));
+    dir.normalize();p.addScaledVector(dir,Math.min((s.courting ? .34 : s.speed)*dt,distance));
     const desired=Math.atan2(dir.x,dir.z);
     let angle=desired-s.root.rotation.y;angle=Math.atan2(Math.sin(angle),Math.cos(angle));
     s.root.rotation.y+=angle*Math.min(1,dt*2.8);
@@ -185,7 +185,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-
    const near=a.root.position.distanceTo(closeA)<.2&&b.root.position.distanceTo(closeB)<.2;
    if(near){courtship.timer+=dt;courtship.heart.visible=true;courtship.heart.position.set(center.x,Math.min(2.25,center.y+1.0+Math.sin(now*.006)*.08),center.z);courtship.heart.rotation.y=Math.sin(now*.002)*.25;
     if(courtship.timer>=7&&shrimp.length<capacity()){
-     const parent=Math.random()<.5?a:b;const isGold=Math.random()<(parent.golden?.08:.012);
+     const parent=Math.random()<.5?a:b;const isGold=Math.random()<(parent.golden ? .08 : .012);
      const baby=addShrimp(0,parent.species,isGold);
      log(isGold?'✨ とても珍しい黄金エビが誕生！！':baby.speciesName+'の稚エビが誕生！');
      tank.remove(courtship.heart);a.courting=false;b.courting=false;
