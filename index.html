@@ -140,7 +140,7 @@ function makeShrimp(speciesId=null,golden=false,rainbow=false){
  return {root,body:g,abdomen,legsGroup,swimmerets,tailFan,rainbowShell:shell,rainbow, gait:pace.gait||1,age:Math.random()*35,stage:'young',phase:Math.random()*6.28,speed:pace.swim,walkSpeed:pace.walk,walkChance:pace.walkChance,swimBeat:pace.beat||9,value:golden?180:20+Math.floor(Math.random()*12),species:species.id,speciesName:species.name,golden,selected:false,moveState:'moving',locomotion:'swim',pauseTimer:0,swimBob:Math.random()*6.28,eating:0};
 }
 const shrimp=[];const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let rainbowClock=0;
-function addShrimp(age=0,speciesId=null,golden=false,rainbow=false){const s=makeShrimp(speciesId,golden,rainbow);s.age=age;s.stage=age>=55?'adult':'young';s.baseScale=s.stage==='adult'?.34:.15+Math.min(age,55)/55*.10;s.root.scale.set(s.baseScale/worldScale,s.baseScale,s.baseScale/worldScale);let spawn=new THREE.Vector3((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);for(let tries=0;tries<30&&isBlocked(spawn,.2);tries++)spawn.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);s.root.position.copy(spawn);s.locomotion=Math.random()<s.walkChance?'walk':'swim';s.target=new THREE.Vector3((Math.random()-.5)*4.7,s.locomotion==='walk'?.25:.38+Math.random()*1.55,(Math.random()-.5)*3.2);s.pauseTimer=Math.random()*2;s.moveState='moving';tank.add(s.root);shrimp.push(s);return s}
+function addShrimp(age=0,speciesId=null,golden=false,rainbow=false){const s=makeShrimp(speciesId,golden,rainbow);s.age=age;s.stage=age>=55?'adult':'young';s.baseScale=s.stage==='adult'?.34:.15+Math.min(age,55)/55*.10;s.root.scale.set(s.baseScale/worldScale,s.baseScale,s.baseScale/worldScale);let spawn=new THREE.Vector3((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);for(let tries=0;tries<30&&isBlocked(spawn,.2);tries++)spawn.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);if(isBlocked(spawn,.12)){const safe=findEscapePosition(spawn,new THREE.Vector3(1,0,0));if(safe)spawn.copy(safe)}s.root.position.copy(spawn);s.locomotion=Math.random()<s.walkChance?'walk':'swim';s.target=new THREE.Vector3((Math.random()-.5)*4.7,s.locomotion==='walk'?.25:.38+Math.random()*1.55,(Math.random()-.5)*3.2);s.pauseTimer=Math.random()*2;s.moveState='moving';tank.add(s.root);shrimp.push(s);return s}
 const saveKey='shrimpFarm3D_v1';
 let game={money:120,tankLv:1,filterLv:0,breedLv:0,luckLv:0,feedBoost:0,last:Date.now(),totalSold:0};
 const foodPellets=[];
@@ -299,7 +299,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-
   }
   let meal=null,mealDist=Infinity;
   for(const f of foodPellets){if(f.settled){const d=p.distanceTo(f.mesh.position);if(d<mealDist){mealDist=d;meal=f}}}
-  if(meal&&mealDist<1.7&&!s.courting){s.target.copy(meal.mesh.position);s.target.y=.25;s.locomotion='walk';s.moveState='moving';if(mealDist<.16){tank.remove(meal.mesh);foodPellets.splice(foodPellets.indexOf(meal),1);s.eating=1.2;game.feedBoost=Math.min(5,game.feedBoost+.025)}}
+  if(meal&&mealDist<1.7&&!s.courting&&!fighting){s.target.copy(meal.mesh.position);s.target.y=.25;s.locomotion='walk';s.moveState='moving';if(mealDist<.16){tank.remove(meal.mesh);foodPellets.splice(foodPellets.indexOf(meal),1);s.eating=1.2;game.feedBoost=Math.min(5,game.feedBoost+.025)}}
   if(s.eating>0)s.eating=Math.max(0,s.eating-dt);
   if(s.moveState==='moving'){
    const dir=s.target.clone().sub(p);
