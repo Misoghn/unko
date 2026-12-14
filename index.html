@@ -19,7 +19,7 @@
 <div id="app">
  <header class="top"><div class="brand">🦐 SHRIMP <span>FARM 3D</span></div><div class="money">🪙 <span id="money">120</span> G</div></header>
  <main class="layout">
-  <section class="scene-wrap"><canvas id="scene"></canvas><div class="scene-label">養殖水槽 <span id="tankLevel">Lv.1</span></div><div class="scene-help">水槽をドラッグで回転・ホイールでズーム / エビをクリックすると個体情報</div></section>
+  <section class="scene-wrap"><canvas id="scene"></canvas><div class="scene-label">養殖水槽 <span id="tankLevel">Lv.1</span></div><div id="predatorAlert" style="display:none;position:absolute;top:14px;right:14px;width:min(230px,55%);padding:10px 12px;border:1px solid #e9a45b;border-radius:12px;background:#241b25e8;color:#fff;pointer-events:none;box-shadow:0 5px 20px #0008"><div style="font-weight:900;font-size:12px">⚠️ 捕食生物が侵入！</div><div style="height:8px;background:#513c48;border-radius:9px;margin-top:7px;overflow:hidden"><div id="predatorHealth" style="height:100%;width:100%;background:linear-gradient(90deg,#ffbd55,#ff5d75);transition:width .15s"></div></div><div id="predatorText" style="font-size:10px;margin-top:5px;color:#ffe5c6">エビたちが迎撃中！</div></div><div class="scene-help">水槽をドラッグで回転・ホイールでズーム / エビをクリックすると個体情報</div></section>
   <aside class="side">
    <section class="panel"><h2>📊 養殖データ</h2><div class="stats">
     <div class="stat"><small>飼育中のエビ</small><b id="count">3</b></div><div class="stat"><small>成体</small><b id="adults">0</b></div>
@@ -98,6 +98,23 @@ function tube(x,z){const mat=new THREE.MeshStandardMaterial({color:0x89603d,roug
 tube(-1.25,-.35);tube(.35,-.95);const bubbles=[];
 for(let i=0;i<5;i++){const bubble=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.025,8,6),new THREE.MeshBasicMaterial({color:0xa5f8ff,transparent:true,opacity:.65}));bubble.position.set(2.55,1+Math.random()*1.5,-1.65);tank.add(bubble);bubble.userData.speed=.25+Math.random()*.4;bubbles.push(bubble)}
 function isBlocked(pos,padding=.16){for(const ob of obstacles){if(ob.type==='rock'){const dx=pos.x-ob.x,dz=pos.z-ob.z,dy=pos.y-ob.y;if((dx*dx/Math.pow(ob.rx+padding,2)+dz*dz/Math.pow(ob.rz+padding,2)<1)&&Math.abs(dy)<ob.ry+padding)return true;}else{const ab=ob.b.clone().sub(ob.a),ap=new THREE.Vector3(pos.x-ob.a.x,0,pos.z-ob.a.z),flatAB=new THREE.Vector3(ab.x,0,ab.z),t=Math.max(0,Math.min(1,ap.dot(flatAB)/Math.max(.0001,flatAB.lengthSq()))),cx=ob.a.x+flatAB.x*t,cz=ob.a.z+flatAB.z*t;if(Math.hypot(pos.x-cx,pos.z-cz)<ob.radius+padding&&Math.abs(pos.y-(ob.a.y+(ob.b.y-ob.a.y)*t))<.65)return true;}}return false;}
+function findEscapePosition(pos,desired){
+ const base=Math.atan2(desired.z,desired.x);
+ for(let ring=0;ring<4;ring++){
+  const radius=.38+ring*.24;
+  for(let n=0;n<20;n++){
+   const angle=base+(n-10)*Math.PI/10;
+   const candidate=new THREE.Vector3(
+    Math.max(-2.84,Math.min(2.84,pos.x+Math.cos(angle)*radius)),
+    Math.max(.32,Math.min(2.12,pos.y+(n%3-1)*.22)),
+    Math.max(-1.94,Math.min(1.94,pos.z+Math.sin(angle)*radius))
+   );
+   if(!isBlocked(candidate,.10))return candidate;
+  }
+ }
+ return null;
+}
+
 const speciesList=[
  {id:'red',name:'レッドチェリー',color:0xe85c50,swim:.20,walk:.105,walkChance:.48,beat:8,gait:1.05},
  {id:'blue',name:'ブルードリーム',color:0x438fd0,swim:.34,walk:.15,walkChance:.14,beat:15,gait:1.65},
@@ -196,6 +213,66 @@ const zoomKeys={w:false,s:false};
 window.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='w'||k==='s'){zoomKeys[k]=true;e.preventDefault()}if(e.key.startsWith('Arrow')&&!e.repeat){const right=new THREE.Vector3(Math.cos(orbitYaw),0,-Math.sin(orbitYaw));const forward=new THREE.Vector3(-Math.sin(orbitYaw),0,-Math.cos(orbitYaw));const step=.62;if(e.key==='ArrowLeft')viewTarget.addScaledVector(right,-step);if(e.key==='ArrowRight')viewTarget.addScaledVector(right,step);if(e.key==='ArrowUp')viewTarget.addScaledVector(forward,step);if(e.key==='ArrowDown')viewTarget.addScaledVector(forward,-step);viewTarget.x=Math.max(-4,Math.min(4,viewTarget.x));viewTarget.z=Math.max(-4,Math.min(4,viewTarget.z));placeCamera();e.preventDefault()}});
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='s')zoomKeys[k]=false});window.addEventListener('blur',()=>{zoomKeys.w=false;zoomKeys.s=false});
 let courtship=null;
+let predator=null,predatorClock=0,predatorInterval=92;
+function makePredator(){
+ const group=new THREE.Group();
+ const bodyMat=new THREE.MeshStandardMaterial({color:0x526f82,roughness:.42,metalness:.12});
+ const finMat=new THREE.MeshStandardMaterial({color:0x315365,roughness:.55});
+ const bellyMat=new THREE.MeshStandardMaterial({color:0xb9c9c2,roughness:.7});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),bodyMat);body.scale.set(.62,.34,.31);group.add(body);
+ const belly=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),bellyMat);belly.scale.set(.48,.17,.27);belly.position.set(.02,-.18,0);group.add(belly);
+ const tail=new THREE.Mesh(new THREE.ConeGeometry(.25,.48,3),finMat);tail.rotation.z=Math.PI/2;tail.position.x=-.78;group.add(tail);
+ const dorsal=new THREE.Mesh(new THREE.ConeGeometry(.2,.38,4),finMat);dorsal.position.set(-.05,.34,0);dorsal.rotation.z=-.18;group.add(dorsal);
+ for(const side of [-1,1]){
+  const fin=new THREE.Mesh(new THREE.ConeGeometry(.13,.34,4),finMat);fin.position.set(-.05,-.02,side*.29);fin.rotation.x=side*.8;fin.rotation.z=.35;group.add(fin);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),new THREE.MeshBasicMaterial({color:0xffe7a3}));eye.position.set(.37,.13,side*.245);group.add(eye);
+  const pupil=new THREE.Mesh(new THREE.SphereGeometry(.025,10,8),new THREE.MeshBasicMaterial({color:0x17212a}));pupil.position.set(.405,.13,side*.27);group.add(pupil);
+ }
+ const mouth=new THREE.Mesh(new THREE.TorusGeometry(.09,.018,6,18),new THREE.MeshStandardMaterial({color:0x283b47}));mouth.position.set(.57,-.08,0);mouth.rotation.y=Math.PI/2;group.add(mouth);
+ group.scale.setScalar(1.12);tank.add(group);return group;
+}
+function startPredator(){
+ if(predator||shrimp.length===0)return;
+ const group=makePredator();group.position.set(3.65,1.05,(Math.random()-.5)*2.2);
+ predator={group,hp:78,maxHp:78,phase:'enter',phaseTime:0,life:0,hitFlash:0};
+ $('predatorAlert').style.display='block';$('predatorHealth').style.width='100%';$('predatorText').textContent='捕食生物が接近！エビたちが迎撃！';
+ log('⚠️ 捕食生物が水槽に侵入！エビたち、力を合わせて撃退しよう！');
+}
+function finishPredator(defeated){
+ if(!predator)return;
+ tank.remove(predator.group);
+ predator.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});
+ $('predatorAlert').style.display='none';
+ if(defeated){
+  const reward=90+Math.min(90,shrimp.length*5);game.money+=reward;
+  log('🏆 エビたちが捕食生物を撃退！報酬 '+reward+' Gを獲得！');
+ }else{
+  if(shrimp.length){const victim=shrimp[Math.floor(Math.random()*shrimp.length)];tank.remove(victim.root);shrimp.splice(shrimp.indexOf(victim),1);log('💨 捕食生物がエビを1匹連れ去って逃げた…');}
+  else log('💨 捕食生物が水槽から逃げていった。');
+ }
+ predator=null;predatorClock=0;predatorInterval=85+Math.random()*65;refresh();save();
+}
+function updatePredator(dt){
+ if(!predator){predatorClock+=dt;if(predatorClock>=predatorInterval)startPredator();return}
+ const e=predator;e.phaseTime+=dt;e.life+=dt;
+ if(e.phase==='enter'){
+  e.group.position.x=Math.max(.55,e.group.position.x-dt*1.15);
+  if(e.group.position.x<=.55){e.phase='fight';e.phaseTime=0;$('predatorText').textContent='エビたちが反撃中！';}
+ }else if(e.phase==='fight'){
+  e.group.position.y=1.05+Math.sin(e.life*3)*.06;e.group.rotation.y=Math.sin(e.life*1.4)*.12;
+  if(e.hitFlash>0){e.hitFlash=Math.max(0,e.hitFlash-dt);e.group.scale.setScalar(1.12+Math.sin(e.life*38)*.08)}else e.group.scale.setScalar(1.12);
+  $('predatorHealth').style.width=(Math.max(0,e.hp/e.maxHp)*100)+'%';
+  $('predatorText').textContent='HP '+Math.ceil(e.hp)+' / '+e.maxHp+'　エビたちが攻撃中！';
+  if(e.hp<=0){e.phase='leave';e.phaseTime=0;e.group.rotation.z=.25;log('✨ 捕食生物がひるんだ！あと少しで撃退！');}
+  else if(e.phaseTime>27){e.phase='failed';e.phaseTime=0;}
+ }else if(e.phase==='failed'){
+  e.group.position.x+=dt*1.3;
+  if(e.phaseTime>1.2)finishPredator(false);
+ }else if(e.phase==='leave'){
+  e.group.position.x+=dt*1.45;e.group.position.y+=dt*.35;
+  if(e.phaseTime>2.4)finishPredator(true);
+ }
+}
 function makeHeart(){
  const shape=new THREE.Shape();
  shape.moveTo(0,.08);shape.bezierCurveTo(-.22,.25,-.42,.02,0,-.28);shape.bezierCurveTo(.42,.02,.22,.25,0,.08);
@@ -203,11 +280,23 @@ function makeHeart(){
  mesh.scale.setScalar(.38);mesh.position.y=1.1;return mesh;
 }
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;
+ updatePredator(dt);
  if(zoomKeys.w||zoomKeys.s){orbitRadius=Math.max(5.2,Math.min(22,orbitRadius+(zoomKeys.w?-1:1)*dt*7));placeCamera()}
  for(let i=rainbowEffects.length-1;i>=0;i--){const fx=rainbowEffects[i];fx.age+=dt;const t=fx.age;fx.ring.scale.setScalar(1+t*5);fx.ring.material.opacity=Math.max(0,1-t/1.25);fx.label.position.y=.75+t*.45;fx.label.material.opacity=Math.max(0,1-t/1.5);for(const p of fx.particles){p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;p.vy-=1.8*dt;p.mesh.material.opacity=Math.max(0,1-t/1.4)}if(t>1.5){tank.remove(fx.group);fx.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});rainbowEffects.splice(i,1)}}
  rainbowClock+=dt;if(rainbowClock>=35&&!shrimp.some(s=>s.rainbow)&&shrimp.length<capacity()){addShrimp(12,null,false,true);rainbowClock=0;log('🌈 レインボーエビが水槽にやってきた！クリックして祝福を受け取ろう！')}
- for(const s of shrimp){s.age+=dt*(1+game.filterLv*.25+game.feedBoost*.12);const adult=s.age>=55;if(adult&&s.stage!=='adult'){s.stage='adult';s.baseScale=.34;s.root.scale.set(.34/worldScale,.34,.34/worldScale);s.value+=s.golden?80:12;log((s.golden?'黄金エビ':'エビ')+'が成体に成長した！出荷できるよ。')}
+ for(let si=0;si<shrimp.length;si++){const s=shrimp[si];s.age+=dt*(1+game.filterLv*.25+game.feedBoost*.12);const adult=s.age>=55;if(adult&&s.stage!=='adult'){s.stage='adult';s.baseScale=.34;s.root.scale.set(.34/worldScale,.34,.34/worldScale);s.value+=s.golden?80:12;log((s.golden?'黄金エビ':'エビ')+'が成体に成長した！出荷できるよ。')}
   const p=s.root.position;
+  const fighting=!!(predator&&predator.phase==='fight'&&!s.courting);
+  if(fighting){
+   const angle=(s.phase+si*2.399)% (Math.PI*2);
+   const orbitPoint=new THREE.Vector3(predator.group.position.x+Math.cos(angle)*.68,.72+Math.sin(si*1.7)*.25,predator.group.position.z+Math.sin(angle)*.68);
+   s.target.copy(orbitPoint);s.locomotion='swim';s.moveState=p.distanceTo(orbitPoint)<.18?'rest':'moving';
+   if(p.distanceTo(predator.group.position)<1.05){
+    const damage=2.35+(s.golden?1.5:0)+(s.rainbow?2.8:0);
+    predator.hp=Math.max(0,predator.hp-damage*dt);
+    predator.hitFlash=Math.max(predator.hitFlash||0,.08);
+   }
+  }
   let meal=null,mealDist=Infinity;
   for(const f of foodPellets){if(f.settled){const d=p.distanceTo(f.mesh.position);if(d<mealDist){mealDist=d;meal=f}}}
   if(meal&&mealDist<1.7&&!s.courting){s.target.copy(meal.mesh.position);s.target.y=.25;s.locomotion='walk';s.moveState='moving';if(mealDist<.16){tank.remove(meal.mesh);foodPellets.splice(foodPellets.indexOf(meal),1);s.eating=1.2;game.feedBoost=Math.min(5,game.feedBoost+.025)}}
@@ -223,12 +312,24 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-
     const step=Math.min(pace*dt,distance),next=p.clone().addScaledVector(dir,step);
     next.x=Math.max(-2.88,Math.min(2.88,next.x));next.z=Math.max(-1.98,Math.min(1.98,next.z));
     next.y=s.locomotion==='walk'?.25:Math.max(.38,Math.min(2.15,next.y));
-    if(!isBlocked(next,.16)){p.copy(next);s.stuckTime=0;}else if(!s.courting){s.stuckTime=(s.stuckTime||0)+dt;let escaped=false;for(let attempt=0;attempt<18;attempt++){const angle=Math.random()*Math.PI*2,dist=.55+Math.random()*.9,candidate=new THREE.Vector3(Math.max(-2.85,Math.min(2.85,p.x+Math.cos(angle)*dist)),s.locomotion==='walk'?.25:.45+Math.random()*1.25,Math.max(-1.95,Math.min(1.95,p.z+Math.sin(angle)*dist)));if(!isBlocked(candidate,.18)){s.target.copy(candidate);s.moveState='moving';s.pauseTimer=0;escaped=true;break;}}if(!escaped||s.stuckTime>1.0){s.locomotion='swim';s.target.set((Math.random()-.5)*5.2,.65+Math.random()*1.25,(Math.random()-.5)*3.7);s.moveState='moving';s.stuckTime=0;}}
+    if(!isBlocked(next,.10)){p.copy(next);s.stuckTime=0;}else if(!s.courting){
+     s.stuckTime=(s.stuckTime||0)+dt;
+     const slideOptions=[new THREE.Vector3(next.x,p.y,p.z),new THREE.Vector3(p.x,p.y,next.z)];
+     const side=new THREE.Vector3(-dir.z,0,dir.x).normalize();
+     slideOptions.push(p.clone().addScaledVector(side,step),p.clone().addScaledVector(side,-step));
+     let slide=null,best=-Infinity;
+     for(const candidate of slideOptions){candidate.x=Math.max(-2.84,Math.min(2.84,candidate.x));candidate.z=Math.max(-1.94,Math.min(1.94,candidate.z));if(!isBlocked(candidate,.10)){const score=candidate.clone().sub(p).dot(dir);if(score>best){best=score;slide=candidate}}}
+     if(slide){p.copy(slide);s.stuckTime=0;}
+     else if(s.stuckTime>1.0){
+      const safe=findEscapePosition(p,dir);
+      if(safe){p.copy(safe);s.target.copy(safe).add(new THREE.Vector3((Math.random()-.5)*.9,.2,(Math.random()-.5)*.9));s.target.y=Math.max(.4,Math.min(2,s.target.y));s.moveState='moving';s.locomotion='swim';s.stuckTime=0;}
+     }
+    }
     const desired=Math.atan2(-dir.z,dir.x);
     let angle=desired-s.root.rotation.y;angle=Math.atan2(Math.sin(angle),Math.cos(angle));
     s.root.rotation.y+=angle*Math.min(1,dt*(s.locomotion==='walk'?4:2.8));
    }
-  }else if(!s.courting){
+  }else if(!s.courting&&!fighting){
    s.pauseTimer-=dt;
    if(s.pauseTimer<=0){
     s.moveState='moving';
