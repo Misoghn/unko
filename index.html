@@ -161,8 +161,8 @@ canvas.addEventListener('pointercancel',()=>dragging=false);canvas.addEventListe
 for(let i=0;i<3;i++)addShrimp(15+i*22);load();updateTankSize();refresh();
 let last=performance.now(),saveClock=0,breedClock=0,uiClock=0;
 const zoomKeys={w:false,s:false},panKeys={ArrowUp:false,ArrowDown:false,ArrowLeft:false,ArrowRight:false};
-window.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='w'||k==='s'){zoomKeys[k]=true;e.preventDefault()}if(k in panKeys){panKeys[k]=true;e.preventDefault()}});
-window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='s')zoomKeys[k]=false;if(k in panKeys)panKeys[k]=false});window.addEventListener('blur',()=>{zoomKeys.w=false;zoomKeys.s=false;Object.keys(panKeys).forEach(k=>panKeys[k]=false)});
+window.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='w'||k==='s'){zoomKeys[k]=true;e.preventDefault()}if(e.key in panKeys){panKeys[e.key]=true;e.preventDefault()}});
+window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='s')zoomKeys[k]=false;if(e.key in panKeys)panKeys[e.key]=false});window.addEventListener('blur',()=>{zoomKeys.w=false;zoomKeys.s=false;Object.keys(panKeys).forEach(k=>panKeys[k]=false)});
 let courtship=null;
 function makeHeart(){
  const shape=new THREE.Shape();
