@@ -58,7 +58,7 @@ const tank=new THREE.Group();scene.add(tank);
 const glass=new THREE.MeshPhysicalMaterial({color:0x75dce8,transparent:true,opacity:.12,roughness:.08,metalness:.05,side:THREE.DoubleSide,depthWrite:false});
 const frameMat=new THREE.MeshStandardMaterial({color:0x28515c,metalness:.5,roughness:.35});
 const waterMat=new THREE.MeshPhysicalMaterial({color:0x1689a5,transparent:true,opacity:.28,roughness:.15,metalness:.05});
-const bottom=new THREE.Mesh(new THREE.BoxGeometry(6.3,.18,4.5),new THREE.MeshStandardMaterial({color:0x987b52,roughness:.95}));bottom.position.y=.05;bottom.receiveShadow=true;tank.add(bottom);
+const bottom=new THREE.Mesh(new THREE.BoxGeometry(6.3,.18,4.5),new THREE.MeshStandardMaterial({color:0x292c2a,roughness:1}));bottom.position.y=.05;bottom.receiveShadow=true;tank.add(bottom);
 const water=new THREE.Mesh(new THREE.BoxGeometry(6.18,2.25,4.38),waterMat);water.position.y=1.25;tank.add(water);
 function beam(x,y,z,sx,sy,sz){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),frameMat);m.position.set(x,y,z);m.castShadow=true;tank.add(m)}
 for(const x of [-3.15,3.15])for(const z of [-2.25,2.25])beam(x,1.28,z,.12,2.6,.12);
@@ -71,16 +71,27 @@ for(let i=0;i<45;i++){const peb=new THREE.Mesh(new THREE.SphereGeometry(.035+Mat
 for(let i=0;i<7;i++){const x=(Math.random()-.5)*5,z=(Math.random()-.5)*3.7;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,.65+Math.random()*.5,6),new THREE.MeshStandardMaterial({color:0x378b65,roughness:.8}));stem.position.set(x,.48,z);stem.rotation.z=(Math.random()-.5)*.35;tank.add(stem);for(let j=0;j<3;j++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshStandardMaterial({color:j%2?0x54a878:0x317b5b}));leaf.scale.set(.45,1.8,.4);leaf.position.set(x+(Math.random()-.5)*.15,.45+j*.16,z);tank.add(leaf)}}
 const filter=new THREE.Mesh(new THREE.BoxGeometry(.38,.8,.42),new THREE.MeshStandardMaterial({color:0x526b79,metalness:.4,roughness:.4}));filter.position.set(2.65,1.55,-1.7);tank.add(filter);
 // 写真を参考にした石組み、流木、水草、素焼きシェルター。
-const rockMat=new THREE.MeshStandardMaterial({color:0x59615d,roughness:.96}),rockDark=new THREE.MeshStandardMaterial({color:0x343d3b,roughness:1});
-for(let i=0;i<24;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.18+Math.random()*.24,0),i%3===0?rockDark:rockMat);rock.position.set((Math.random()-.5)*5.45,.22+Math.random()*.08,(Math.random()-.5)*3.8);rock.scale.set(1.25,.48,.82);rock.rotation.set(Math.random()*.3,Math.random()*Math.PI,Math.random()*.2);rock.castShadow=true;tank.add(rock)}
-const woodMat=new THREE.MeshStandardMaterial({color:0x59412c,roughness:.92});
-function branch(a,b,r){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r*.55,r,d.length(),7),woodMat);m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;tank.add(m)}
-branch([-1.9,.28,-1.25],[-.6,1.1,-1.0],.14);branch([-1.35,.55,-1.1],[-2.35,.95,-.65],.075);branch([-.95,.75,-1.05],[-.35,1.35,-1.45],.06);
-const plantMats=[0x236b48,0x338b58,0x65a85b,0x8ab96b].map(color=>new THREE.MeshStandardMaterial({color,roughness:.82}));
-for(let i=0;i<95;i++){const x=(Math.random()-.5)*5.7,z=(Math.random()-.5)*4,h=.28+Math.random()*1.15,stem=new THREE.Mesh(new THREE.CylinderGeometry(.008,.018,h,5),plantMats[i%4]);stem.position.set(x,.2+h/2,z);tank.add(stem);for(let j=0;j<4;j++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),plantMats[(i+j)%4]);leaf.scale.set(.38,1.9,.34);leaf.position.set(x+(Math.random()-.5)*.17,.3+j*h*.18,z);tank.add(leaf)}}
-function tube(x,z){const mat=new THREE.MeshStandardMaterial({color:0x9a6842,roughness:.72}),shell=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.48,16,1,true),mat);shell.rotation.x=Math.PI/2;shell.position.set(x,.28,z);tank.add(shell);const rim=new THREE.Mesh(new THREE.TorusGeometry(.205,.025,8,18),new THREE.MeshStandardMaterial({color:0xc08a54}));rim.position.set(x,.28,z+.235);tank.add(rim);const hole=new THREE.Mesh(new THREE.CircleGeometry(.19,18),new THREE.MeshStandardMaterial({color:0x171c1a}));hole.position.set(x,.28,z+.24);tank.add(hole)}
-tube(-1.25,-.45);tube(.25,-.85);tube(1.45,.55);
-const bubbles=[];
+// 岩を左右と奥に積み上げ、中央に泳げる空間を残す自然なレイアウト。
+const rockMats=[0x333936,0x454b47,0x59615b,0x252c2a].map(color=>new THREE.MeshStandardMaterial({color,roughness:.98}));
+function addRock(x,y,z,sx,sy,sz,mat=0){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),rockMats[mat]);r.position.set(x,y,z);r.scale.set(sx,sy,sz);r.rotation.set(Math.random()*.25,Math.random()*Math.PI,Math.random()*.2);r.castShadow=true;r.receiveShadow=true;tank.add(r);return r}
+for(let i=0;i<34;i++){const side=i%2===0?-1:1;const x=side*(1.75+Math.random()*.95),z=-1.35+Math.random()*2.8;addRock(x,.24+Math.random()*.13,z,.28+Math.random()*.42,.22+Math.random()*.35,.28+Math.random()*.4,i%4)}
+for(let i=0;i<13;i++){const x=-2.45+Math.random()*4.9,z=-1.75+Math.random()*.7;addRock(x,.24+Math.random()*.12,z,.24+Math.random()*.36,.18+Math.random()*.28,.2+Math.random()*.3,i%4)}
+const woodMat=new THREE.MeshStandardMaterial({color:0x493522,roughness:.96});
+function branch(a,b,r){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r*.45,r,d.length(),9),woodMat);m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;tank.add(m)}
+branch([-2.15,.34,-1.15],[-.85,1.25,-.85],.16);branch([-1.6,.75,-.98],[-2.5,1.55,-.55],.095);branch([-1.35,.88,-.94],[-.75,1.65,-1.4],.075);branch([1.65,.3,1.15],[.75,1.15,.8],.14);branch([1.2,.7,.92],[2.3,1.35,.45],.075);
+const plantMats=[0x174d31,0x236b42,0x32834d,0x4b9958,0x75a85d].map(color=>new THREE.MeshStandardMaterial({color,roughness:.88,side:THREE.DoubleSide}));
+function leafBlade(x,y,z,h,angle,mat,width=.075){const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,9,7),mat);leaf.scale.set(width,h*.52,width*.48);leaf.position.set(x+Math.sin(angle)*h*.28,y+h*.5,z+Math.cos(angle)*h*.2);leaf.rotation.z=-Math.sin(angle)*.55;leaf.rotation.x=Math.cos(angle)*.3;tank.add(leaf)}
+// 背面と左右は背の高い有茎草を密生させる。
+for(let i=0;i<170;i++){const x=(Math.random()-.5)*5.55,z=-1.9+Math.random()*.85,h=.55+Math.random()*1.25,mat=plantMats[Math.floor(Math.random()*plantMats.length)];const stem=new THREE.Mesh(new THREE.CylinderGeometry(.009,.018,h,6),mat);stem.position.set(x,.22+h/2,z);stem.rotation.z=(Math.random()-.5)*.18;tank.add(stem);for(let j=0;j<6;j++)leafBlade(x,.23+j*h*.12,z,h*.25,Math.random()*6.28,mat,.055+Math.random()*.04)}
+for(let i=0;i<100;i++){const side=i%2===0?-1:1,x=side*(2.45+Math.random()*.45),z=-1.7+Math.random()*3.35,h=.35+Math.random()*.9,mat=plantMats[i%plantMats.length];for(let j=0;j<5;j++)leafBlade(x+(Math.random()-.5)*.2,.22+j*h*.1,z+(Math.random()-.5)*.2,h*.38,Math.random()*6.28,mat,.09)}
+// 流木の根元と岩の間にモスの茂みを作る。
+const mossMats=[0x286b3c,0x39834a,0x5b9a50].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
+for(const [cx,cz] of [[-1.55,-.8],[-2,.65],[1.65,.95],[.9,-1.45]])for(let i=0;i<95;i++){const x=cx+(Math.random()-.5)*.85,z=cz+(Math.random()-.5)*.65,y=.34+Math.random()*.2,m=new THREE.Mesh(new THREE.IcosahedronGeometry(.035+Math.random()*.045,1),mossMats[i%3]);m.position.set(x,y,z);m.scale.y=.7+Math.random()*.9;tank.add(m)}
+// 水面に浮草を散らし、細い根を垂らす。
+const floatMat=new THREE.MeshStandardMaterial({color:0x57934c,roughness:.7,side:THREE.DoubleSide});
+for(let i=0;i<75;i++){const x=(Math.random()-.5)*5.6,z=-1.9+Math.random()*3.8;const leaf=new THREE.Mesh(new THREE.CircleGeometry(.075+Math.random()*.07,8),floatMat);leaf.rotation.x=-Math.PI/2;leaf.position.set(x,2.36,z);tank.add(leaf);if(i%3===0){const root=new THREE.Mesh(new THREE.CylinderGeometry(.002,.003,.35+Math.random()*.5,4),plantMats[0]);root.position.set(x,2.05,z);tank.add(root)}}
+function tube(x,z){const mat=new THREE.MeshStandardMaterial({color:0x89603d,roughness:.8}),shell=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.48,18,1,true),mat);shell.rotation.x=Math.PI/2;shell.position.set(x,.27,z);tank.add(shell);const rim=new THREE.Mesh(new THREE.TorusGeometry(.19,.025,8,18),new THREE.MeshStandardMaterial({color:0xb17b4b}));rim.position.set(x,.27,z+.235);tank.add(rim);const hole=new THREE.Mesh(new THREE.CircleGeometry(.17,18),new THREE.MeshStandardMaterial({color:0x151916}));hole.position.set(x,.27,z+.24);tank.add(hole)}
+tube(-1.25,-.35);tube(.35,-.95);const bubbles=[];
 for(let i=0;i<5;i++){const bubble=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.025,8,6),new THREE.MeshBasicMaterial({color:0xa5f8ff,transparent:true,opacity:.65}));bubble.position.set(2.55,1+Math.random()*1.5,-1.65);tank.add(bubble);bubble.userData.speed=.25+Math.random()*.4;bubbles.push(bubble)}
 const speciesList=[
  {id:'red',name:'レッドチェリー',color:0xe85c50,swim:.20,walk:.105,walkChance:.48,beat:8},
@@ -137,6 +148,9 @@ canvas.addEventListener('pointerup',e=>{dragging=false;pointer.x=(e.offsetX/canv
 canvas.addEventListener('pointercancel',()=>dragging=false);canvas.addEventListener('wheel',e=>{orbit.z=Math.max(6,Math.min(17,orbit.z+e.deltaY*.008));placeCamera()},{passive:true});
 for(let i=0;i<3;i++)addShrimp(15+i*22);load();updateTankSize();refresh();
 let last=performance.now(),saveClock=0,breedClock=0,uiClock=0;
+const zoomKeys={w:false,s:false};
+window.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='w'||k==='s'){zoomKeys[k]=true;e.preventDefault()}});
+window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='s')zoomKeys[k]=false});window.addEventListener('blur',()=>{zoomKeys.w=false;zoomKeys.s=false});
 let courtship=null;
 function makeHeart(){
  const shape=new THREE.Shape();
@@ -145,6 +159,7 @@ function makeHeart(){
  mesh.scale.setScalar(.38);mesh.position.y=1.1;return mesh;
 }
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(zoomKeys.w||zoomKeys.s){const old=orbit.z;orbit.z=Math.max(5.2,Math.min(22,orbit.z+(zoomKeys.w?-1:1)*dt*7));const ratio=orbit.z/old;orbit.x*=ratio;orbit.y*=ratio;placeCamera()}
  for(const s of shrimp){s.age+=dt*(1+game.filterLv*.25+game.feedBoost*.12);const adult=s.age>=55;if(adult&&s.stage!=='adult'){s.stage='adult';s.baseScale=.34;s.root.scale.set(.34/worldScale,.34,.34/worldScale);s.value+=s.golden?80:12;log((s.golden?'黄金エビ':'エビ')+'が成体に成長した！出荷できるよ。')}
   const p=s.root.position;
   let meal=null,mealDist=Infinity;
@@ -160,7 +175,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-
     dir.normalize();
     const pace=s.courting?.34:(s.locomotion==='walk'?s.walkSpeed:s.speed);
     p.addScaledVector(dir,Math.min(pace*dt,distance));
-    const desired=Math.atan2(dir.x,dir.z);
+    const desired=Math.atan2(-dir.z,dir.x);
     let angle=desired-s.root.rotation.y;angle=Math.atan2(Math.sin(angle),Math.cos(angle));
     s.root.rotation.y+=angle*Math.min(1,dt*(s.locomotion==='walk'?4:2.8));
    }
