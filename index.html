@@ -32,6 +32,9 @@
     <button class="action" id="upgradeTank"><strong>🫧 水槽を拡張</strong><small id="tankCost">容量 +8 / 100 G</small></button>
     <button class="action" id="upgradeFilter"><strong>⚙️ ろ過装置</strong><small id="filterCost">成長速度UP / 150 G</small></button>
     <button class="action" id="autoBreed"><strong>🥚 繁殖設備</strong><small id="breedCost">自動で稚エビ誕生 / 220 G</small></button>
+    <button class="action" id="premiumFeed"><strong>🍤 高級フード</strong><small>成長ブースト +2 / 60 G</small></button>
+    <button class="action" id="rareGacha"><strong>🎁 レアエビくじ</strong><small>珍しいエビが当たるかも / 120 G</small></button>
+    <button class="action wide" id="luckCharm"><strong>🍀 幸運のお守り</strong><small id="luckCost">レア誕生率アップ / 300 G</small></button>
    </div></section>
    <section class="panel"><h2>📜 養殖日誌</h2><div class="log" id="log">養殖場をオープンしました！エビたちを大切に育てよう。</div></section>
   </aside>
@@ -122,7 +125,7 @@ function makeShrimp(speciesId=null,golden=false,rainbow=false){
 const shrimp=[];const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let rainbowClock=0;
 function addShrimp(age=0,speciesId=null,golden=false,rainbow=false){const s=makeShrimp(speciesId,golden,rainbow);s.age=age;s.stage=age>=55?'adult':'young';s.baseScale=s.stage==='adult'?.34:.15+Math.min(age,55)/55*.10;s.root.scale.set(s.baseScale/worldScale,s.baseScale,s.baseScale/worldScale);let spawn=new THREE.Vector3((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);for(let tries=0;tries<30&&isBlocked(spawn,.2);tries++)spawn.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);s.root.position.copy(spawn);s.locomotion=Math.random()<s.walkChance?'walk':'swim';s.target=new THREE.Vector3((Math.random()-.5)*4.7,s.locomotion==='walk'?.25:.38+Math.random()*1.55,(Math.random()-.5)*3.2);s.pauseTimer=Math.random()*2;s.moveState='moving';tank.add(s.root);shrimp.push(s);return s}
 const saveKey='shrimpFarm3D_v1';
-let game={money:120,tankLv:1,filterLv:0,breedLv:0,feedBoost:0,last:Date.now(),totalSold:0};
+let game={money:120,tankLv:1,filterLv:0,breedLv:0,luckLv:0,feedBoost:0,last:Date.now(),totalSold:0};
 const foodPellets=[];
 function scatterFood(){for(let i=0;i<34;i++){const pellet=new THREE.Mesh(new THREE.SphereGeometry(.018+Math.random()*.009,8,6),new THREE.MeshStandardMaterial({color:i%3===0?0xb88b4d:0x76512d,roughness:.95}));pellet.position.set((Math.random()-.5)*4.8,1.9+Math.random()*.65,(Math.random()-.5)*3.3);tank.add(pellet);foodPellets.push({mesh:pellet,vy:.05+Math.random()*.09,settled:false})}shrimp.forEach(s=>{s.moveState='moving';s.locomotion='walk';s.eating=0})}
 function save(){game.last=Date.now();localStorage.setItem(saveKey,JSON.stringify({game,shrimp:shrimp.map(s=>({age:s.age,stage:s.stage,x:s.root.position.x,y:s.root.position.y,z:s.root.position.z,species:s.species,golden:s.golden,rainbow:s.rainbow}))}))}
@@ -132,10 +135,11 @@ function updateTankSize(){worldScale=1+(game.tankLv-1)*.12;tank.scale.set(worldS
 function costTank(){return Math.floor(100*Math.pow(1.7,game.tankLv-1))}
 function costFilter(){return Math.floor(150*Math.pow(1.85,game.filterLv))}
 function costBreed(){return Math.floor(220*Math.pow(1.9,game.breedLv))}
+function costLuck(){return Math.floor(300*Math.pow(1.75,game.luckLv))}
 function log(msg){const el=$('log');el.innerHTML=msg+'<br>'+el.innerHTML;el.innerHTML=el.innerHTML.split('<br>').slice(0,6).join('<br>')}
 function adults(){return shrimp.filter(s=>s.age>=55).length}
 function goldenCount(){return shrimp.filter(s=>s.golden).length}
-function refresh(){const a=adults();$('money').textContent=Math.floor(game.money).toLocaleString();$('count').textContent=shrimp.length;$('adults').textContent=a;$('capacity').textContent=capacity();$('income').textContent=(a*0.18).toFixed(1)+' G';$('tankLevel').textContent='Lv.'+game.tankLv;$('populationBar').style.width=(shrimp.length/capacity()*100)+'%';$('growthText').textContent='成長速度 ×'+(1+game.filterLv*.25+game.feedBoost*.12).toFixed(2)+'　繁殖設備 Lv.'+game.breedLv+'　黄金エビ '+goldenCount()+'匹';$('tankCost').textContent='容量 +8 / '+costTank()+' G';$('filterCost').textContent='成長速度UP / '+costFilter()+' G';$('breedCost').textContent='自動繁殖UP / '+costBreed()+' G';$('buyShrimp').disabled=game.money<25||shrimp.length>=capacity();$('feed').disabled=game.money<10;$('sell').disabled=a===0;$('upgradeTank').disabled=game.money<costTank();$('upgradeFilter').disabled=game.money<costFilter();$('autoBreed').disabled=game.money<costBreed()}
+function refresh(){const a=adults();$('money').textContent=Math.floor(game.money).toLocaleString();$('count').textContent=shrimp.length;$('adults').textContent=a;$('capacity').textContent=capacity();$('income').textContent=(a*0.18).toFixed(1)+' G';$('tankLevel').textContent='Lv.'+game.tankLv;$('populationBar').style.width=(shrimp.length/capacity()*100)+'%';$('growthText').textContent='成長速度 ×'+(1+game.filterLv*.25+game.feedBoost*.12).toFixed(2)+'　繁殖設備 Lv.'+game.breedLv+'　黄金エビ '+goldenCount()+'匹';$('tankCost').textContent='容量 +8 / '+costTank()+' G';$('filterCost').textContent='成長速度UP / '+costFilter()+' G';$('breedCost').textContent='自動繁殖UP / '+costBreed()+' G';$('luckCost').textContent=game.luckLv>=10?'最大レベル到達':'レア誕生率アップ Lv.'+game.luckLv+' → '+(game.luckLv+1)+' / '+costLuck()+' G';$('buyShrimp').disabled=game.money<25||shrimp.length>=capacity();$('feed').disabled=game.money<10;$('sell').disabled=a===0;$('upgradeTank').disabled=game.money<costTank();$('upgradeFilter').disabled=game.money<costFilter();$('autoBreed').disabled=game.money<costBreed();$('premiumFeed').disabled=game.money<60;$('rareGacha').disabled=game.money<120||shrimp.length>=capacity();$('luckCharm').disabled=game.money<costLuck()||game.luckLv>=10}
 function pay(n){if(game.money<n)return false;game.money-=n;return true}
 $('feed').onclick=()=>{if(!pay(10))return;game.feedBoost=Math.min(5,game.feedBoost+1);scatterFood();log('エサを水槽にばらまいた！エビたちが粒を探して食べ始めたよ。');refresh();save()};
 $('sell').onclick=()=>{const list=shrimp.filter(s=>s.age>=55);if(!list.length)return;const earned=list.reduce((n,s)=>n+s.value+Math.floor(s.age/30),0);for(const s of list){tank.remove(s.root);shrimp.splice(shrimp.indexOf(s),1)}game.money+=earned;game.totalSold+=list.length;log(list.length+'匹を出荷！ +'+earned+' G'+(list.some(s=>s.golden)?'（黄金エビの高額出荷あり！）':''));refresh();save()};
@@ -143,6 +147,10 @@ $('buyShrimp').onclick=()=>{if(!pay(25)||shrimp.length>=capacity())return;addShr
 $('upgradeTank').onclick=()=>{if(!pay(costTank()))return;game.tankLv++;updateTankSize();log('水槽を拡張！水槽そのものが大きくなり、飼育容量も増えた。');refresh();save()};
 $('upgradeFilter').onclick=()=>{if(!pay(costFilter()))return;game.filterLv++;log('高性能ろ過装置を導入！成長速度アップ。');refresh();save()};
 $('autoBreed').onclick=()=>{if(!pay(costBreed()))return;game.breedLv++;log('繁殖設備を強化！稚エビが自然に増えやすくなった。');refresh();save()};
+$('premiumFeed').onclick=()=>{if(!pay(60))return;game.feedBoost=Math.min(5,game.feedBoost+2);scatterFood();log('🍤 高級フードを投入！成長ブーストが強化された！');refresh();save()};
+$('rareGacha').onclick=()=>{if(shrimp.length>=capacity()||!pay(120))return;const r=Math.random(),rainbow=r<.03+game.luckLv*.01,golden=!rainbow&&r<.15+game.luckLv*.02;const baby=addShrimp(0,null,golden,rainbow);log(rainbow?'🌈 大当たり！！レインボーエビが仲間入り！':golden?'✨ 当たり！黄金エビが仲間入り！':'🎁 '+baby.speciesName+'が仲間入り！');refresh();save()};
+$('luckCharm').onclick=()=>{if(game.luckLv>=10||!pay(costLuck()))return;game.luckLv++;log('🍀 幸運のお守りを強化！レアエビが生まれやすくなった！');refresh();save()};
+
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
 const rainbowEffects=[];
 function spawnRainbowEffect(s,roll){
@@ -184,9 +192,8 @@ canvas.addEventListener('pointerup',e=>{dragging=false;if(pointerMoved)return;po
 canvas.addEventListener('pointercancel',()=>dragging=false);canvas.addEventListener('wheel',e=>{orbitRadius=Math.max(6,Math.min(17,orbitRadius+e.deltaY*.008));placeCamera()},{passive:true});
 for(let i=0;i<3;i++)addShrimp(15+i*22);load();updateTankSize();refresh();
 let last=performance.now(),saveClock=0,breedClock=0,uiClock=0;
-const zoomKeys={w:false,s:false},panKeys={ArrowUp:false,ArrowDown:false,ArrowLeft:false,ArrowRight:false};
-const panVelocity=new THREE.Vector3();
-window.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='w'||k==='s'){zoomKeys[k]=true;e.preventDefault()}if(e.key in panKeys){const right=new THREE.Vector3(Math.cos(orbitYaw),0,-Math.sin(orbitYaw));const up=new THREE.Vector3(-Math.sin(orbitYaw),0,-Math.cos(orbitYaw));const speed=2.6;if(e.key==='ArrowLeft')panVelocity.copy(right).multiplyScalar(speed);if(e.key==='ArrowRight')panVelocity.copy(right).multiplyScalar(-speed);if(e.key==='ArrowUp')panVelocity.copy(up).multiplyScalar(-speed);if(e.key==='ArrowDown')panVelocity.copy(up).multiplyScalar(speed);e.preventDefault()}});
+const zoomKeys={w:false,s:false};
+window.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='w'||k==='s'){zoomKeys[k]=true;e.preventDefault()}if(e.key.startsWith('Arrow')&&!e.repeat){const right=new THREE.Vector3(Math.cos(orbitYaw),0,-Math.sin(orbitYaw));const forward=new THREE.Vector3(-Math.sin(orbitYaw),0,-Math.cos(orbitYaw));const step=.62;if(e.key==='ArrowLeft')viewTarget.addScaledVector(right,-step);if(e.key==='ArrowRight')viewTarget.addScaledVector(right,step);if(e.key==='ArrowUp')viewTarget.addScaledVector(forward,step);if(e.key==='ArrowDown')viewTarget.addScaledVector(forward,-step);viewTarget.x=Math.max(-4,Math.min(4,viewTarget.x));viewTarget.z=Math.max(-4,Math.min(4,viewTarget.z));placeCamera();e.preventDefault()}});
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='s')zoomKeys[k]=false});window.addEventListener('blur',()=>{zoomKeys.w=false;zoomKeys.s=false});
 let courtship=null;
 function makeHeart(){
@@ -198,7 +205,6 @@ function makeHeart(){
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;
  if(zoomKeys.w||zoomKeys.s){orbitRadius=Math.max(5.2,Math.min(22,orbitRadius+(zoomKeys.w?-1:1)*dt*7));placeCamera()}
  for(let i=rainbowEffects.length-1;i>=0;i--){const fx=rainbowEffects[i];fx.age+=dt;const t=fx.age;fx.ring.scale.setScalar(1+t*5);fx.ring.material.opacity=Math.max(0,1-t/1.25);fx.label.position.y=.75+t*.45;fx.label.material.opacity=Math.max(0,1-t/1.5);for(const p of fx.particles){p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;p.vy-=1.8*dt;p.mesh.material.opacity=Math.max(0,1-t/1.4)}if(t>1.5){tank.remove(fx.group);fx.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});rainbowEffects.splice(i,1)}}
- if(panVelocity.lengthSq()>0){viewTarget.addScaledVector(panVelocity,dt);const minX=-4,maxX=4,minZ=-4,maxZ=4;if(viewTarget.x<minX){viewTarget.x=minX;panVelocity.x=Math.abs(panVelocity.x)}if(viewTarget.x>maxX){viewTarget.x=maxX;panVelocity.x=-Math.abs(panVelocity.x)}if(viewTarget.z<minZ){viewTarget.z=minZ;panVelocity.z=Math.abs(panVelocity.z)}if(viewTarget.z>maxZ){viewTarget.z=maxZ;panVelocity.z=-Math.abs(panVelocity.z)}placeCamera()}
  rainbowClock+=dt;if(rainbowClock>=35&&!shrimp.some(s=>s.rainbow)&&shrimp.length<capacity()){addShrimp(12,null,false,true);rainbowClock=0;log('🌈 レインボーエビが水槽にやってきた！クリックして祝福を受け取ろう！')}
  for(const s of shrimp){s.age+=dt*(1+game.filterLv*.25+game.feedBoost*.12);const adult=s.age>=55;if(adult&&s.stage!=='adult'){s.stage='adult';s.baseScale=.34;s.root.scale.set(.34/worldScale,.34,.34/worldScale);s.value+=s.golden?80:12;log((s.golden?'黄金エビ':'エビ')+'が成体に成長した！出荷できるよ。')}
   const p=s.root.position;
@@ -253,7 +259,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-
    const near=a.root.position.distanceTo(closeA)<.2&&b.root.position.distanceTo(closeB)<.2;
    if(near){courtship.timer+=dt;courtship.heart.visible=true;courtship.heart.position.set(center.x,Math.min(2.25,center.y+1.0+Math.sin(now*.006)*.08),center.z);courtship.heart.rotation.y=Math.sin(now*.002)*.25;
     if(courtship.timer>=7&&shrimp.length<capacity()){
-     const parent=Math.random()<.5?a:b;const isRainbow=Math.random()<.08;const isGold=!isRainbow&&Math.random()<(parent.golden ? .08 : .012);
+     const parent=Math.random()<.5?a:b;const isRainbow=Math.random()<Math.min(.18,.08+game.luckLv*.01);const isGold=!isRainbow&&Math.random()<Math.min(.16,(parent.golden ? .08 : .012)+game.luckLv*.015);
      const baby=addShrimp(0,parent.species,isGold,isRainbow);
      log(isRainbow?'🌈 超激レア！レインボーエビが誕生！！':isGold?'✨ とても珍しい黄金エビが誕生！！':baby.speciesName+'の稚エビが誕生！');
      tank.remove(courtship.heart);a.courting=false;b.courting=false;
