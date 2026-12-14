@@ -70,6 +70,16 @@ for(let i=0;i<45;i++){const peb=new THREE.Mesh(new THREE.SphereGeometry(.035+Mat
 // Plants and a little filter make the aquarium feel alive.
 for(let i=0;i<7;i++){const x=(Math.random()-.5)*5,z=(Math.random()-.5)*3.7;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,.65+Math.random()*.5,6),new THREE.MeshStandardMaterial({color:0x378b65,roughness:.8}));stem.position.set(x,.48,z);stem.rotation.z=(Math.random()-.5)*.35;tank.add(stem);for(let j=0;j<3;j++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshStandardMaterial({color:j%2?0x54a878:0x317b5b}));leaf.scale.set(.45,1.8,.4);leaf.position.set(x+(Math.random()-.5)*.15,.45+j*.16,z);tank.add(leaf)}}
 const filter=new THREE.Mesh(new THREE.BoxGeometry(.38,.8,.42),new THREE.MeshStandardMaterial({color:0x526b79,metalness:.4,roughness:.4}));filter.position.set(2.65,1.55,-1.7);tank.add(filter);
+// 写真を参考にした石組み、流木、水草、素焼きシェルター。
+const rockMat=new THREE.MeshStandardMaterial({color:0x59615d,roughness:.96}),rockDark=new THREE.MeshStandardMaterial({color:0x343d3b,roughness:1});
+for(let i=0;i<24;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.18+Math.random()*.24,0),i%3===0?rockDark:rockMat);rock.position.set((Math.random()-.5)*5.45,.22+Math.random()*.08,(Math.random()-.5)*3.8);rock.scale.set(1.25,.48,.82);rock.rotation.set(Math.random()*.3,Math.random()*Math.PI,Math.random()*.2);rock.castShadow=true;tank.add(rock)}
+const woodMat=new THREE.MeshStandardMaterial({color:0x59412c,roughness:.92});
+function branch(a,b,r){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r*.55,r,d.length(),7),woodMat);m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;tank.add(m)}
+branch([-1.9,.28,-1.25],[-.6,1.1,-1.0],.14);branch([-1.35,.55,-1.1],[-2.35,.95,-.65],.075);branch([-.95,.75,-1.05],[-.35,1.35,-1.45],.06);
+const plantMats=[0x236b48,0x338b58,0x65a85b,0x8ab96b].map(color=>new THREE.MeshStandardMaterial({color,roughness:.82}));
+for(let i=0;i<95;i++){const x=(Math.random()-.5)*5.7,z=(Math.random()-.5)*4,h=.28+Math.random()*1.15,stem=new THREE.Mesh(new THREE.CylinderGeometry(.008,.018,h,5),plantMats[i%4]);stem.position.set(x,.2+h/2,z);tank.add(stem);for(let j=0;j<4;j++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),plantMats[(i+j)%4]);leaf.scale.set(.38,1.9,.34);leaf.position.set(x+(Math.random()-.5)*.17,.3+j*h*.18,z);tank.add(leaf)}}
+function tube(x,z){const mat=new THREE.MeshStandardMaterial({color:0x9a6842,roughness:.72}),shell=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.48,16,1,true),mat);shell.rotation.x=Math.PI/2;shell.position.set(x,.28,z);tank.add(shell);const rim=new THREE.Mesh(new THREE.TorusGeometry(.205,.025,8,18),new THREE.MeshStandardMaterial({color:0xc08a54}));rim.position.set(x,.28,z+.235);tank.add(rim);const hole=new THREE.Mesh(new THREE.CircleGeometry(.19,18),new THREE.MeshStandardMaterial({color:0x171c1a}));hole.position.set(x,.28,z+.24);tank.add(hole)}
+tube(-1.25,-.45);tube(.25,-.85);tube(1.45,.55);
 const bubbles=[];
 for(let i=0;i<5;i++){const bubble=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.025,8,6),new THREE.MeshBasicMaterial({color:0xa5f8ff,transparent:true,opacity:.65}));bubble.position.set(2.55,1+Math.random()*1.5,-1.65);tank.add(bubble);bubble.userData.speed=.25+Math.random()*.4;bubbles.push(bubble)}
 const speciesList=[
@@ -81,42 +91,26 @@ const speciesList=[
 ];
 function pickSpecies(){return speciesList[Math.floor(Math.random()*speciesList.length)]}
 function makeShrimp(speciesId=null,golden=false){
- const g=new THREE.Group();
- const species=golden?{id:'gold',name:'黄金エビ',color:0xffc629}:speciesList.find(v=>v.id===speciesId)||pickSpecies();
- const shellMat=new THREE.MeshStandardMaterial({color:species.color,roughness:.38,metalness:golden ? 0.62 : 0.08,emissive:golden?0x5b3900:0x000000,emissiveIntensity:golden ? 0.18 : 0});
- const pale=new THREE.MeshStandardMaterial({color:species.id==='white'?0xffffff:0xffc39b,roughness:.5});
- const dark=new THREE.MeshStandardMaterial({color:0x301d24,roughness:.3});
- const patternMat=new THREE.MeshStandardMaterial({color:species.id==='tiger'?0x4b2520:species.id==='blue'?0x173e83:species.id==='yellow'?0xffef9a:0xffffff,roughness:.45,metalness:golden?.35:0});
+ const g=new THREE.Group(),species=golden?{id:'gold',name:'黄金エビ',color:0xffc629,swim:.25,walk:.13,walkChance:.3,beat:9}:speciesList.find(v=>v.id===speciesId)||pickSpecies();
+ const shell=new THREE.MeshPhysicalMaterial({color:species.color,roughness:.29,metalness:golden?.22:.04,clearcoat:.8}),pale=new THREE.MeshStandardMaterial({color:species.id==='white'?0xf4eee4:0xe9b49b}),dark=new THREE.MeshStandardMaterial({color:0x171b20});
  const abdomen=new THREE.Group();g.add(abdomen);
- for(let i=0;i<5;i++){const r=.13-i*.012;const seg=new THREE.Mesh(new THREE.SphereGeometry(r,12,9),shellMat);seg.scale.set(1.1,.82,.78);seg.position.set(-.05-i*.13,.02+i*.012,0);seg.castShadow=true;abdomen.add(seg)}
- // 模様を種類ごとに変えて、色だけでなくシルエットにも個性を出す。
- if(species.id==='tiger'){
-  for(let i=0;i<4;i++){const band=new THREE.Mesh(new THREE.TorusGeometry(.105-i*.006,.012,6,14),patternMat);band.rotation.y=Math.PI/2;band.position.set(-.12-i*.13,.025+i*.012,0);abdomen.add(band)}
- }else if(species.id==='blue'){
-  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.56,.025,.045),patternMat);stripe.position.set(-.28,.12,0);abdomen.add(stripe);
- }else if(species.id==='yellow'){
-  for(let i=0;i<5;i++){const spot=new THREE.Mesh(new THREE.SphereGeometry(.025,7,5),patternMat);spot.position.set(-.07-i*.13,.105,0);spot.scale.set(1,.55,.7);abdomen.add(spot)}
- }else if(species.id==='white'){
-  const pearl=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),new THREE.MeshStandardMaterial({color:0xffffff,metalness:.2,roughness:.2,emissive:0x777777}));pearl.scale.set(3,.35,.45);pearl.position.set(-.3,.13,0);abdomen.add(pearl);
- }else if(golden){
-  for(let i=0;i<4;i++){const glint=new THREE.Mesh(new THREE.SphereGeometry(.022,7,5),new THREE.MeshBasicMaterial({color:0xfff0a0}));glint.position.set(-.08-i*.15,.12,.02);abdomen.add(glint)}
- }
- const head=new THREE.Mesh(new THREE.SphereGeometry(.145,14,10),shellMat);head.scale.set(1.15,.9,.9);head.position.set(.13,.04,0);head.castShadow=true;g.add(head);
- const rostrum=new THREE.Mesh(new THREE.ConeGeometry(.055,.25,8),pale);rostrum.rotation.z=-Math.PI/2;rostrum.position.set(.31,.045,0);g.add(rostrum);
- for(const s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,8,6),dark);eye.position.set(.19,.1,s*.105);g.add(eye);const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.006,.012,.72,5),pale);antenna.position.set(.29,.34,s*.045);antenna.rotation.z=-.4;antenna.rotation.x=s*.22;g.add(antenna)}
- for(let i=0;i<3;i++){const tail=new THREE.Mesh(new THREE.SphereGeometry(.075,10,7),shellMat);tail.scale.set(.55,.35,1.05);tail.position.set(-.72,.005,(i-1)*.075);tail.rotation.y=(i-1)*.24;g.add(tail)}
- const legsGroup=new THREE.Group();
- // 小さな歩脚をまとめ、底を歩くときに左右交互に動かす。
- for(let i=0;i<6;i++){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.004,.009,.16,5),pale);leg.position.set(.02-i*.075,-.145,.045);leg.rotation.z=-.62;legsGroup.add(leg);const other=leg.clone();other.position.z=-.045;legsGroup.add(other)}
- g.add(legsGroup);
- const swimmer=new THREE.Group();swimmer.add(g);swimmer.scale.setScalar(.62);
- const pace=golden?{swim:.25,walk:.13,walkChance:.3}:species;
- return {root:swimmer,body:g,abdomen,legsGroup,age:Math.random()*35,stage:Math.random()<.45?'young':'adult',phase:Math.random()*6.28,speed:pace.swim,walkSpeed:pace.walk,walkChance:pace.walkChance,swimBeat:pace.beat||9,value:golden?180:20+Math.floor(Math.random()*12),species:species.id,speciesName:species.name,golden,selected:false,moveState:'moving',locomotion:'swim',pauseTimer:0,swimBob:Math.random()*6.28};
+ for(let i=0;i<6;i++){const t=i/5,seg=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),shell);seg.scale.set(.125-t*.035,.105-t*.035,.105-t*.035);seg.position.set(-.055-i*.105,.012-i*.006,0);seg.castShadow=true;abdomen.add(seg);const rim=new THREE.Mesh(new THREE.TorusGeometry(.09-i*.006,.006,5,16),pale);rim.rotation.y=Math.PI/2;rim.position.set(-.11-i*.105,-.035-i*.006,0);abdomen.add(rim)}
+ const head=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),shell);head.scale.set(.17,.125,.125);head.position.set(.13,.025,0);head.castShadow=true;g.add(head);
+ const rostrum=new THREE.Mesh(new THREE.ConeGeometry(.035,.19,10),shell);rostrum.rotation.z=-Math.PI/2;rostrum.position.set(.29,.045,0);g.add(rostrum);
+ for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.018,12,10),dark);eye.position.set(.19,.105,side*.092);g.add(eye);const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.002,.004,.36,6),pale);antenna.position.set(.25,.205,side*.035);antenna.rotation.z=-.32;antenna.rotation.x=side*.17;g.add(antenna);const feeler=new THREE.Mesh(new THREE.CylinderGeometry(.0015,.0025,.29,5),pale);feeler.position.set(.35,.18,side*.075);feeler.rotation.z=-.78;g.add(feeler)}
+ const legsGroup=new THREE.Group();g.add(legsGroup);for(let i=0;i<5;i++)for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.003,.006,.105,5),pale);leg.position.set(.025-i*.075,-.105,side*.075);leg.rotation.z=-.62+i*.045;leg.rotation.x=side*.32;legsGroup.add(leg)}
+ const swimmerets=new THREE.Group();abdomen.add(swimmerets);for(let i=0;i<4;i++){const fin=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),pale);fin.scale.set(.045,.018,.025);fin.position.set(-.13-i*.09,-.09,-.005);swimmerets.add(fin)}
+ const tailFan=new THREE.Group();g.add(tailFan);for(let i=0;i<3;i++){const fan=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),shell);fan.scale.set(.075,.018,.035);fan.position.set(-.39,-.005,(i-1)*.035);fan.rotation.y=(i-1)*.4;tailFan.add(fan)}
+ if(species.id==='tiger'){const stripes=new THREE.MeshStandardMaterial({color:0x3c211c});for(let i=1;i<5;i++){const band=new THREE.Mesh(new THREE.TorusGeometry(.078-i*.006,.009,5,18),stripes);band.rotation.y=Math.PI/2;band.position.set(-.075-i*.105,.015-i*.006,0);abdomen.add(band)}}else if(species.id==='blue'){const stripe=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshStandardMaterial({color:0x9bc9ef,transparent:true,opacity:.72}));stripe.scale.set(.29,.012,.052);stripe.position.set(-.25,.09,0);abdomen.add(stripe)}
+ const root=new THREE.Group();root.add(g);const pace=golden?{swim:.25,walk:.13,walkChance:.3,beat:9}:species;
+ return {root,body:g,abdomen,legsGroup,swimmerets,tailFan,age:Math.random()*35,stage:'young',phase:Math.random()*6.28,speed:pace.swim,walkSpeed:pace.walk,walkChance:pace.walkChance,swimBeat:pace.beat||9,value:golden?180:20+Math.floor(Math.random()*12),species:species.id,speciesName:species.name,golden,selected:false,moveState:'moving',locomotion:'swim',pauseTimer:0,swimBob:Math.random()*6.28,eating:0};
 }
 const shrimp=[];const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-function addShrimp(age=0,speciesId=null,golden=false){const s=makeShrimp(speciesId,golden);s.age=age;s.stage=age>=55?'adult':'young';s.baseScale=s.stage==='adult'?.58:.27+Math.min(age,55)/55*.16;s.root.scale.set(s.baseScale/worldScale,s.baseScale,s.baseScale/worldScale);s.root.position.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);s.locomotion=Math.random()<s.walkChance?'walk':'swim';s.target=new THREE.Vector3((Math.random()-.5)*4.7,s.locomotion==='walk'?.25:.38+Math.random()*1.55,(Math.random()-.5)*3.2);s.pauseTimer=Math.random()*2;s.moveState='moving';tank.add(s.root);shrimp.push(s);return s}
+function addShrimp(age=0,speciesId=null,golden=false){const s=makeShrimp(speciesId,golden);s.age=age;s.stage=age>=55?'adult':'young';s.baseScale=s.stage==='adult'?.34:.15+Math.min(age,55)/55*.10;s.root.scale.set(s.baseScale/worldScale,s.baseScale,s.baseScale/worldScale);s.root.position.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);s.locomotion=Math.random()<s.walkChance?'walk':'swim';s.target=new THREE.Vector3((Math.random()-.5)*4.7,s.locomotion==='walk'?.25:.38+Math.random()*1.55,(Math.random()-.5)*3.2);s.pauseTimer=Math.random()*2;s.moveState='moving';tank.add(s.root);shrimp.push(s);return s}
 const saveKey='shrimpFarm3D_v1';
 let game={money:120,tankLv:1,filterLv:0,breedLv:0,feedBoost:0,last:Date.now(),totalSold:0};
+const foodPellets=[];
+function scatterFood(){for(let i=0;i<34;i++){const pellet=new THREE.Mesh(new THREE.SphereGeometry(.018+Math.random()*.009,8,6),new THREE.MeshStandardMaterial({color:i%3===0?0xb88b4d:0x76512d,roughness:.95}));pellet.position.set((Math.random()-.5)*4.8,1.9+Math.random()*.65,(Math.random()-.5)*3.3);tank.add(pellet);foodPellets.push({mesh:pellet,vy:.05+Math.random()*.09,settled:false})}shrimp.forEach(s=>{s.moveState='moving';s.locomotion='walk';s.eating=0})}
 function save(){game.last=Date.now();localStorage.setItem(saveKey,JSON.stringify({game,shrimp:shrimp.map(s=>({age:s.age,stage:s.stage,x:s.root.position.x,y:s.root.position.y,z:s.root.position.z,species:s.species,golden:s.golden}))}))}
 function load(){try{const d=JSON.parse(localStorage.getItem(saveKey)||'null');if(!d)return;Object.assign(game,d.game||{});(d.shrimp||[]).slice(0,capacity()).forEach(p=>{const s=addShrimp(p.age||0,p.species||null,!!p.golden);s.root.position.set(p.x||0,p.y||1,p.z||0)});const elapsed=Math.min(8*3600,Math.max(0,(Date.now()-(game.last||Date.now()))/1000));if(elapsed>0){for(const s of shrimp)s.age+=elapsed*(1+game.filterLv*.2);while(shrimp.length<capacity()&&game.breedLv>0&&elapsed>1800){addShrimp(0);break}}}catch(e){console.warn('Save could not be loaded',e)}}
 function capacity(){return 12+(game.tankLv-1)*8}
@@ -129,7 +123,7 @@ function adults(){return shrimp.filter(s=>s.age>=55).length}
 function goldenCount(){return shrimp.filter(s=>s.golden).length}
 function refresh(){const a=adults();$('money').textContent=Math.floor(game.money).toLocaleString();$('count').textContent=shrimp.length;$('adults').textContent=a;$('capacity').textContent=capacity();$('income').textContent=(a*0.18).toFixed(1)+' G';$('tankLevel').textContent='Lv.'+game.tankLv;$('populationBar').style.width=(shrimp.length/capacity()*100)+'%';$('growthText').textContent='成長速度 ×'+(1+game.filterLv*.25+game.feedBoost*.12).toFixed(2)+'　繁殖設備 Lv.'+game.breedLv+'　黄金エビ '+goldenCount()+'匹';$('tankCost').textContent='容量 +8 / '+costTank()+' G';$('filterCost').textContent='成長速度UP / '+costFilter()+' G';$('breedCost').textContent='自動繁殖UP / '+costBreed()+' G';$('buyShrimp').disabled=game.money<25||shrimp.length>=capacity();$('feed').disabled=game.money<10;$('sell').disabled=a===0;$('upgradeTank').disabled=game.money<costTank();$('upgradeFilter').disabled=game.money<costFilter();$('autoBreed').disabled=game.money<costBreed()}
 function pay(n){if(game.money<n)return false;game.money-=n;return true}
-$('feed').onclick=()=>{if(!pay(10))return;game.feedBoost=Math.min(5,game.feedBoost+1);log('エサを与えた！みんなの成長が一時的にアップ。');refresh();save()};
+$('feed').onclick=()=>{if(!pay(10))return;game.feedBoost=Math.min(5,game.feedBoost+1);scatterFood();log('エサを水槽にばらまいた！エビたちが粒を探して食べ始めたよ。');refresh();save()};
 $('sell').onclick=()=>{const list=shrimp.filter(s=>s.age>=55);if(!list.length)return;const earned=list.reduce((n,s)=>n+s.value+Math.floor(s.age/30),0);for(const s of list){tank.remove(s.root);shrimp.splice(shrimp.indexOf(s),1)}game.money+=earned;game.totalSold+=list.length;log(list.length+'匹を出荷！ +'+earned+' G'+(list.some(s=>s.golden)?'（黄金エビの高額出荷あり！）':''));refresh();save()};
 $('buyShrimp').onclick=()=>{if(!pay(25)||shrimp.length>=capacity())return;addShrimp(0);log('新しい稚エビが仲間入り！');refresh();save()};
 $('upgradeTank').onclick=()=>{if(!pay(costTank()))return;game.tankLv++;updateTankSize();log('水槽を拡張！水槽そのものが大きくなり、飼育容量も増えた。');refresh();save()};
@@ -151,8 +145,12 @@ function makeHeart(){
  mesh.scale.setScalar(.38);mesh.position.y=1.1;return mesh;
 }
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;
- for(const s of shrimp){s.age+=dt*(1+game.filterLv*.25+game.feedBoost*.12);const adult=s.age>=55;if(adult&&s.stage!=='adult'){s.stage='adult';s.baseScale=.58;s.root.scale.set(.58/worldScale,.58,.58/worldScale);s.value+=s.golden?80:12;log((s.golden?'黄金エビ':'エビ')+'が成体に成長した！出荷できるよ。')}
+ for(const s of shrimp){s.age+=dt*(1+game.filterLv*.25+game.feedBoost*.12);const adult=s.age>=55;if(adult&&s.stage!=='adult'){s.stage='adult';s.baseScale=.34;s.root.scale.set(.34/worldScale,.34,.34/worldScale);s.value+=s.golden?80:12;log((s.golden?'黄金エビ':'エビ')+'が成体に成長した！出荷できるよ。')}
   const p=s.root.position;
+  let meal=null,mealDist=Infinity;
+  for(const f of foodPellets){if(f.settled){const d=p.distanceTo(f.mesh.position);if(d<mealDist){mealDist=d;meal=f}}}
+  if(meal&&mealDist<1.7&&!s.courting){s.target.copy(meal.mesh.position);s.target.y=.25;s.locomotion='walk';s.moveState='moving';if(mealDist<.16){tank.remove(meal.mesh);foodPellets.splice(foodPellets.indexOf(meal),1);s.eating=1.2;game.feedBoost=Math.min(5,game.feedBoost+.025)}}
+  if(s.eating>0)s.eating=Math.max(0,s.eating-dt);
   if(s.moveState==='moving'){
    const dir=s.target.clone().sub(p);
    const distance=dir.length();
@@ -179,9 +177,9 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-
   s.body.rotation.z=walking?-.035+Math.sin(now*.01+s.phase)*.025:Math.sin(now*.002+s.phase)*.045;
   s.legsGroup.rotation.x=walking?Math.sin(now*.018+s.phase)*.28:Math.sin(now*.006+s.phase)*.035;
   s.abdomen.rotation.y=Math.sin(now*.001*s.swimBeat+s.phase)*(walking?.025:.075);
-  s.abdomen.rotation.z=walking?Math.sin(now*.02+s.phase)*.018:Math.sin(now*.001*s.swimBeat+s.phase)*.035;
+  s.abdomen.rotation.z=walking?Math.sin(now*.02+s.phase)*.018:Math.sin(now*.001*s.swimBeat+s.phase)*.035;s.swimmerets.rotation.x=walking?0:Math.sin(now*.001*s.swimBeat*2+s.phase)*.22;s.tailFan.rotation.y=Math.sin(now*.001*s.swimBeat+s.phase)*.12;if(s.eating>0)s.body.rotation.x=Math.sin(now*.02+s.phase)*.12;
  }
- if(game.feedBoost>0)game.feedBoost=Math.max(0,game.feedBoost-dt/45);
+ for(let i=foodPellets.length-1;i>=0;i--){const f=foodPellets[i];if(!f.settled){f.mesh.position.y-=f.vy*dt;if(f.mesh.position.y<=.235){f.mesh.position.y=.235;f.settled=true}}}if(game.feedBoost>0)game.feedBoost=Math.max(0,game.feedBoost-dt/45);
  // 成体2匹がペアになって近づき、ハートを出しながら待機してから稚エビが誕生。
  if(courtship){
   const [a,b]=courtship.parents;
