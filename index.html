@@ -111,7 +111,7 @@ function makeShrimp(speciesId=null,golden=false){
  return {root:swimmer,body:g,age:Math.random()*35,stage:Math.random()<.45?'young':'adult',phase:Math.random()*6.28,speed:baseSpeed,value:golden?180:20+Math.floor(Math.random()*12),species:species.id,speciesName:species.name,golden,selected:false,moveState:'moving',pauseTimer:0,swimBob:Math.random()*6.28};
 }
 const shrimp=[];const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-function addShrimp(age=0,speciesId=null,golden=false){const s=makeShrimp(speciesId,golden);s.age=age;s.stage=age>=55?'adult':'young';s.root.scale.setScalar(s.stage==='adult' ? 0.86 : 0.48+age/55*0.25);s.root.position.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);s.target=new THREE.Vector3((Math.random()-.5)*4.7,.45+Math.random()*1.35,(Math.random()-.5)*3.2);s.pauseTimer=Math.random()*2;s.moveState='moving';tank.add(s.root);shrimp.push(s);return s}
+function addShrimp(age=0,speciesId=null,golden=false){const s=makeShrimp(speciesId,golden);s.age=age;s.stage=age>=55?'adult':'young';s.root.scale.setScalar(s.stage==='adult' ? 0.86 : 0.48+age/55*0.25);s.root.position.set((Math.random()-.5)*4.9,.45+Math.random()*1.4,(Math.random()-.5)*3.4);s.target=new THREE.Vector3((Math.random()-.5)*4.7,.35+Math.random()*1.65,(Math.random()-.5)*3.2);s.pauseTimer=Math.random()*2;s.moveState='moving';tank.add(s.root);shrimp.push(s);return s}
 const saveKey='shrimpFarm3D_v1';
 let game={money:120,tankLv:1,filterLv:0,breedLv:0,feedBoost:0,last:Date.now(),totalSold:0};
 function save(){game.last=Date.now();localStorage.setItem(saveKey,JSON.stringify({game,shrimp:shrimp.map(s=>({age:s.age,stage:s.stage,x:s.root.position.x,y:s.root.position.y,z:s.root.position.z,species:s.species,golden:s.golden}))}))}
@@ -139,42 +139,75 @@ canvas.addEventListener('pointerup',e=>{dragging=false;pointer.x=(e.offsetX/canv
 canvas.addEventListener('pointercancel',()=>dragging=false);canvas.addEventListener('wheel',e=>{orbit.z=Math.max(6,Math.min(17,orbit.z+e.deltaY*.008));placeCamera()},{passive:true});
 for(let i=0;i<3;i++)addShrimp(15+i*22);load();refresh();
 let last=performance.now(),saveClock=0,breedClock=0,uiClock=0;
+let courtship=null;
+function makeHeart(){
+ const shape=new THREE.Shape();
+ shape.moveTo(0,.08);shape.bezierCurveTo(-.22,.25,-.42,.02,0,-.28);shape.bezierCurveTo(.42,.02,.22,.25,0,.08);
+ const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0xff5c9a,side:THREE.DoubleSide,transparent:true,opacity:.95,depthWrite:false}));
+ mesh.scale.setScalar(.38);mesh.position.y=1.1;return mesh;
+}
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;
  for(const s of shrimp){s.age+=dt*(1+game.filterLv*.25+game.feedBoost*.12);const adult=s.age>=55;if(adult&&s.stage!=='adult'){s.stage='adult';s.root.scale.setScalar(.86);s.value+=s.golden?80:12;log((s.golden?'黄金エビ':'エビ')+'が成体に成長した！出荷できるよ。')}
   const p=s.root.position;
   if(s.moveState==='moving'){
-   const dir=s.target.clone().sub(p);dir.y*=.55;
+   const dir=s.target.clone().sub(p);
    const distance=dir.length();
-   if(distance<.12){
-    s.moveState='rest';s.pauseTimer=1.2+Math.random()*2.8;
+   if(distance<.13){
+    s.moveState='rest';s.pauseTimer=1.0+Math.random()*2.2;
    }else{
-    dir.normalize();p.addScaledVector(dir,Math.min(s.speed*dt,distance));
+    dir.normalize();p.addScaledVector(dir,Math.min((s.courting?.34:s.speed)*dt,distance));
     const desired=Math.atan2(dir.x,dir.z);
     let angle=desired-s.root.rotation.y;angle=Math.atan2(Math.sin(angle),Math.cos(angle));
-    s.root.rotation.y+=angle*Math.min(1,dt*2.4);
+    s.root.rotation.y+=angle*Math.min(1,dt*2.8);
    }
-  }else{
+  }else if(!s.courting){
    s.pauseTimer-=dt;
    if(s.pauseTimer<=0){
     s.moveState='moving';
-    s.target.set((Math.random()-.5)*4.7,.48+Math.random()*1.25,(Math.random()-.5)*3.2);
+    s.target.set((Math.random()-.5)*4.7,.35+Math.random()*1.65,(Math.random()-.5)*3.2);
    }
   }
-  s.root.position.y+=((.45+Math.sin(now*.0012+s.swimBob)*.045)-s.root.position.y)*Math.min(1,dt*2);
+  const bob=Math.sin(now*.0018+s.swimBob)*.035;
+  s.body.position.y=bob;
   s.body.rotation.z=Math.sin(now*.002+s.phase)*.045;
  }
  if(game.feedBoost>0)game.feedBoost=Math.max(0,game.feedBoost-dt/45);
- // 成体が2匹以上いれば自然繁殖。設備を強化すると繁殖間隔が短くなる。
- if(adults()>=2&&shrimp.length<capacity()){
+ // 成体2匹がペアになって近づき、ハートを出しながら待機してから稚エビが誕生。
+ if(courtship){
+  const [a,b]=courtship.parents;
+  if(!shrimp.includes(a)||!shrimp.includes(b)){
+   tank.remove(courtship.heart);a.courting=false;b.courting=false;courtship=null;
+  }else{
+   const center=a.root.position.clone().add(b.root.position).multiplyScalar(.5);
+   const closeA=center.clone().add(new THREE.Vector3(-.22,0,0));
+   const closeB=center.clone().add(new THREE.Vector3(.22,0,0));
+   a.target.copy(closeA);b.target.copy(closeB);a.moveState='moving';b.moveState='moving';
+   const near=a.root.position.distanceTo(closeA)<.2&&b.root.position.distanceTo(closeB)<.2;
+   if(near){courtship.timer+=dt;courtship.heart.visible=true;courtship.heart.position.set(center.x,Math.min(2.25,center.y+1.0+Math.sin(now*.006)*.08),center.z);courtship.heart.rotation.y=Math.sin(now*.002)*.25;
+    if(courtship.timer>=7&&shrimp.length<capacity()){
+     const parent=Math.random()<.5?a:b;const isGold=Math.random()<(parent.golden?.08:.012);
+     const baby=addShrimp(0,parent.species,isGold);
+     log(isGold?'✨ とても珍しい黄金エビが誕生！！':baby.speciesName+'の稚エビが誕生！');
+     tank.remove(courtship.heart);a.courting=false;b.courting=false;
+     a.moveState='rest';b.moveState='rest';a.pauseTimer=1.5;b.pauseTimer=1.5;courtship=null;breedClock=0;
+    }
+   }else{courtship.heart.visible=false;}
+  }
+ }else if(adults()>=2&&shrimp.length<capacity()){
   breedClock+=dt;
   const interval=game.breedLv>0?Math.max(18,95/game.breedLv):95;
   if(breedClock>=interval){
-   breedClock=0;
-   const parents=shrimp.filter(s=>s.age>=55);
-   const parent=parents[Math.floor(Math.random()*parents.length)];
-   const isGold=Math.random()<(parent.golden?.08:.012);
-   const baby=addShrimp(0,parent.species,isGold);
-   log(isGold?'✨ とても珍しい黄金エビが誕生！！':baby.speciesName+'の稚エビが誕生！');
+   const parents=shrimp.filter(s=>s.age>=55&&!s.courting);
+   if(parents.length>=2){
+    breedClock=0;
+    const a=parents[Math.floor(Math.random()*parents.length)];
+    const choices=parents.filter(s=>s!==a);
+    const b=choices[Math.floor(Math.random()*choices.length)];
+    a.courting=true;b.courting=true;a.moveState='moving';b.moveState='moving';
+    const heart=makeHeart();tank.add(heart);heart.visible=false;
+    courtship={parents:[a,b],heart,timer:0};
+    log('エビたちがペアになった！近くに寄り添っているよ 💗');
+   }
   }
  }
  game.money+=adults()*.18*dt;
