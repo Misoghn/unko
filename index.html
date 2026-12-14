@@ -152,6 +152,7 @@ function rainbowBuff(s){
  else if(roll===1){const n=Math.min(5,capacity()-shrimp.length);for(let i=0;i<n;i++)addShrimp(0);log(n?'🌈 繁殖ラッシュ！稚エビが'+n+'匹誕生！':'🌈 繁殖ラッシュ！でも水槽が満員だった！')}
  else if(roll===2){game.feedBoost=Math.min(5,game.feedBoost+3);log('🌈 成長ブースト！みんなの成長速度が大幅アップ！')}
  else {const bonus=25+Math.floor(Math.random()*51);shrimp.filter(q=>q!==s).forEach(q=>q.age+=bonus);log('🌈 成長の波！ほかのエビ全員が一気に成長！')}
+ tank.remove(s.root);const idx=shrimp.indexOf(s);if(idx>=0)shrimp.splice(idx,1);log('🌈 レインボーエビは祝福を残して水槽から消えた！');
  refresh();save();
 }
 let dragging=false,lastX=0,lastY=0;
@@ -162,8 +163,9 @@ canvas.addEventListener('pointercancel',()=>dragging=false);canvas.addEventListe
 for(let i=0;i<3;i++)addShrimp(15+i*22);load();updateTankSize();refresh();
 let last=performance.now(),saveClock=0,breedClock=0,uiClock=0;
 const zoomKeys={w:false,s:false},panKeys={ArrowUp:false,ArrowDown:false,ArrowLeft:false,ArrowRight:false};
-window.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='w'||k==='s'){zoomKeys[k]=true;e.preventDefault()}if(e.key in panKeys){panKeys[e.key]=true;e.preventDefault()}});
-window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='s')zoomKeys[k]=false;if(e.key in panKeys)panKeys[e.key]=false});window.addEventListener('blur',()=>{zoomKeys.w=false;zoomKeys.s=false;Object.keys(panKeys).forEach(k=>panKeys[k]=false)});
+const panVelocity=new THREE.Vector3();
+window.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='w'||k==='s'){zoomKeys[k]=true;e.preventDefault()}if(e.key in panKeys){const right=new THREE.Vector3(Math.cos(orbitYaw),0,-Math.sin(orbitYaw));const up=new THREE.Vector3(-Math.sin(orbitYaw),0,-Math.cos(orbitYaw));const speed=2.6;if(e.key==='ArrowLeft')panVelocity.copy(right).multiplyScalar(speed);if(e.key==='ArrowRight')panVelocity.copy(right).multiplyScalar(-speed);if(e.key==='ArrowUp')panVelocity.copy(up).multiplyScalar(-speed);if(e.key==='ArrowDown')panVelocity.copy(up).multiplyScalar(speed);e.preventDefault()}});
+window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='s')zoomKeys[k]=false});window.addEventListener('blur',()=>{zoomKeys.w=false;zoomKeys.s=false});
 let courtship=null;
 function makeHeart(){
  const shape=new THREE.Shape();
@@ -173,7 +175,7 @@ function makeHeart(){
 }
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;
  if(zoomKeys.w||zoomKeys.s){orbitRadius=Math.max(5.2,Math.min(22,orbitRadius+(zoomKeys.w?-1:1)*dt*7));placeCamera()}
- const pan=2.3*dt;const right=new THREE.Vector3(Math.cos(orbitYaw),0,-Math.sin(orbitYaw));const screenUp=new THREE.Vector3(-Math.sin(orbitYaw),0,-Math.cos(orbitYaw));if(panKeys.ArrowLeft)viewTarget.addScaledVector(right,pan);if(panKeys.ArrowRight)viewTarget.addScaledVector(right,-pan);if(panKeys.ArrowUp)viewTarget.addScaledVector(screenUp,-pan);if(panKeys.ArrowDown)viewTarget.addScaledVector(screenUp,pan);viewTarget.x=Math.max(-4,Math.min(4,viewTarget.x));viewTarget.z=Math.max(-4,Math.min(4,viewTarget.z));if(pan)placeCamera();
+ if(panVelocity.lengthSq()>0){viewTarget.addScaledVector(panVelocity,dt);const minX=-4,maxX=4,minZ=-4,maxZ=4;if(viewTarget.x<minX){viewTarget.x=minX;panVelocity.x=Math.abs(panVelocity.x)}if(viewTarget.x>maxX){viewTarget.x=maxX;panVelocity.x=-Math.abs(panVelocity.x)}if(viewTarget.z<minZ){viewTarget.z=minZ;panVelocity.z=Math.abs(panVelocity.z)}if(viewTarget.z>maxZ){viewTarget.z=maxZ;panVelocity.z=-Math.abs(panVelocity.z)}placeCamera()}
  rainbowClock+=dt;if(rainbowClock>=35&&!shrimp.some(s=>s.rainbow)&&shrimp.length<capacity()){addShrimp(12,null,false,true);rainbowClock=0;log('🌈 レインボーエビが水槽にやってきた！クリックして祝福を受け取ろう！')}
  for(const s of shrimp){s.age+=dt*(1+game.filterLv*.25+game.feedBoost*.12);const adult=s.age>=55;if(adult&&s.stage!=='adult'){s.stage='adult';s.baseScale=.34;s.root.scale.set(.34/worldScale,.34,.34/worldScale);s.value+=s.golden?80:12;log((s.golden?'黄金エビ':'エビ')+'が成体に成長した！出荷できるよ。')}
   const p=s.root.position;
@@ -206,7 +208,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-
    }
   }
   if(s.buffCooldown>0)s.buffCooldown=Math.max(0,s.buffCooldown-dt);
-  if(s.rainbow){const hue=(now*.00012+s.phase*.02)%1;s.rainbowShell.color.setHSL(hue,.92,.62);s.rainbowShell.emissive.setHSL(hue,.8,.12)}
+  if(s.rainbow){const hue=(now*.00042+s.phase*.02)%1;s.rainbowShell.color.setHSL(hue,.92,.62);s.rainbowShell.emissive.setHSL(hue,.8,.12)}
   const walking=s.locomotion==='walk'&&!s.courting;
   s.body.position.y=walking?Math.sin(now*.012*s.gait+s.phase)*.008:Math.sin(now*.0018*s.swimBeat*s.gait+s.swimBob)*(.025+.012*s.gait);
   s.body.rotation.z=walking?-.035+Math.sin(now*.01+s.phase)*.025:Math.sin(now*.002+s.phase)*.045;
